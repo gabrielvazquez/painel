@@ -14,7 +14,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Crect width=%2248%22 height=%2248%22 rx=%2214%22 fill=%22%230b4ea2%22/%3E%3Cpath d=%22M24 8.5s-11.2 12.6-11.2 20.2a11.2 11.2 0 0 0 22.4 0C35.2 21.1 24 8.5 24 8.5z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <style>
@@ -1604,7 +1604,7 @@ button.po-tr:hover{background:var(--soft)}
 .ar-var.down{background:#fecaca33;color:#fee2e2}
 .ar-bars{display:flex;align-items:flex-end;gap:10px;height:150px;position:relative;z-index:1}
 .ar-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;min-width:0}
-.ar-bar i{width:100%;max-width:56px;border-radius:8px 8px 3px 3px;background:#ffffff8c;transition:height .4s ease}
+.ar-bar i{width:100%;max-width:56px;border-radius:8px 8px 3px 3px;background:#ffffffb3;transition:height .4s ease}
 .ar-bar.alvo i{background:#7be0b4}
 .ar-bar.fut i{background:#ffffff2e}
 .ar-bar em{font-style:normal;font-size:11px;font-weight:600;white-space:nowrap;opacity:.95}
@@ -1651,6 +1651,66 @@ button.po-tr:hover{background:var(--soft)}
 .ar-tot b{display:block;font-size:14px;color:#0b6b4b;font-variant-numeric:tabular-nums}
 .ar-card{border:1px solid #dde7e2;border-radius:16px}
 .ar-kpis .ek{border:1px solid #dde7e2}
+/* v2.29: visual Esmeralda */
+.ar-alert{background:#fffaf0;border:1px solid #f5d9a8;color:#7a4b00;padding:10px 12px 10px 12px;gap:12px}
+.ar-alert-i{flex:none;width:34px;height:34px;border-radius:10px;background:#fdecc8;display:grid;place-items:center;color:#b45309}
+.ar-alert b{font-size:13.5px}
+.ar-alert-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ar-alert-c button{display:inline-flex;align-items:center;gap:5px;border:1px solid #f0d49b;background:#fff;border-radius:20px;padding:3px 6px 3px 10px;font-size:12px;font-weight:500;color:#7a4b00}
+.ar-alert-c button:hover{border-color:#d9a441}
+.ar-alert-c em{font-style:normal;background:#dc2626;color:#fff;border-radius:10px;padding:0 7px;font-size:11px;font-weight:700}
+.ar-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:stretch;padding:24px 26px;border-radius:22px;background:#0b6b4b}
+.ar-hero-l{display:flex;flex-direction:column}
+.ar-big{font-family:'Space Grotesk',Poppins,sans-serif;font-size:clamp(34px,4.8vw,54px);font-weight:700;letter-spacing:-.03em}
+.ar-sub{display:flex;flex-wrap:wrap;gap:6px}
+.ar-var{display:inline-flex;align-items:center;gap:4px;font-size:12px}
+.ar-hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:auto;padding-top:18px}
+.ar-hs>div{background:#ffffff14;padding:10px 12px}.ar-hs>div:first-child{border-radius:12px 0 0 12px}.ar-hs>div:last-child{border-radius:0 12px 12px 0}
+.ar-hs small{display:block;font-size:11px;color:#cdebdd}.ar-hs b{display:block;font-family:'Space Grotesk',Poppins,sans-serif;font-size:17px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-chart{background:#ffffff12;border-radius:16px;padding:14px 16px 12px;display:flex;flex-direction:column}
+.ar-chart-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.ar-chart-h b{font-size:13px}.ar-chart-h small{font-size:11.5px;color:#cdebdd}
+.ar-chart .ar-bars{flex:1;min-height:150px;background:repeating-linear-gradient(0deg,#ffffff14 0 1px,transparent 1px 25%)}
+.ar-bar em{font-family:'Space Grotesk',Poppins,sans-serif}
+.ar-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.ar-pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;background:#fff;border:1px solid #dde7e2;border-radius:18px;padding:16px 16px 0}
+.ar-pd{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:0;text-align:center;min-width:0;cursor:pointer}
+.ar-pd b{font-size:13.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ar-pd small{font-size:11px;color:var(--muted)}
+.ar-pd strong{font-family:'Space Grotesk',Poppins,sans-serif;font-size:15px;color:#0b6b4b;margin:2px 0 6px}
+.ar-pd-m{font-size:11px;font-weight:800;border-radius:20px;padding:1px 8px;margin-bottom:4px}
+.ar-pd-b{display:block;width:100%;border-radius:12px 12px 0 0}
+.ar-pd.p0 .ar-pd-b{height:74px;background:#f5c542}.ar-pd.p0 .ar-pd-m{background:#fdf0c4;color:#6b4e00}
+.ar-pd.p1 .ar-pd-b{height:50px;background:#d5dce0}.ar-pd.p1 .ar-pd-m{background:#eef1f3;color:#2b3438}
+.ar-pd.p2 .ar-pd-b{height:34px;background:#e2a878}.ar-pd.p2 .ar-pd-m{background:#f8e5d4;color:#6b3410}
+.ar-pd.p0 strong{font-size:17px}
+.ar-pod-v{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);padding:30px 0 34px}
+.ar-kpis2{display:grid;grid-template-columns:1fr;gap:10px}
+.ar-k{position:relative;display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #dde7e2;border-radius:16px;padding:14px;overflow:hidden}
+.ar-k.go{cursor:pointer}.ar-k.go:hover{border-color:var(--c)}
+.ar-k-i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.ar-k>div{min-width:0}.ar-k small{display:block;font-size:11.5px;color:var(--muted)}
+.ar-k b{display:block;font-family:'Space Grotesk',Poppins,sans-serif;font-size:22px;font-weight:700;line-height:1.2;margin-top:2px}
+.ar-k em{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+.ar-k-p{position:absolute;left:0;right:0;bottom:0;height:4px;background:#eef3f0}.ar-k-p i{display:block;height:100%;background:var(--c)}
+.ar-bc{flex-direction:row;align-items:center;gap:14px}
+.ar-bc-t{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.ar-bc strong{font-family:'Space Grotesk',Poppins,sans-serif}
+.ar-bc em{font-style:normal;font-size:11px;color:var(--muted)}
+.ar-ring{flex:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),#e6eeea 0)}
+.ar-ring b{width:46px;height:46px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;line-height:1.1}.ar-ring b small{font-size:8.5px;font-weight:500;color:var(--muted)}
+.ar-share{display:block;height:5px;border-radius:5px;background:#eef3f0;overflow:hidden}.ar-share i{display:block;height:100%;background:var(--c);border-radius:5px}
+.ar-tbl th.ar-rk,.ar-tbl td.ar-rk{width:44px;min-width:44px;text-align:center;padding-left:10px;padding-right:0}
+.ar-tbl .ar-medal{position:static;display:inline-grid;width:26px;height:26px;font-size:12px;box-shadow:none;background:#eef3f0;color:#4a5f57}
+.ar-tbl .ar-medal.z{background:none;color:#cbd5e1}
+.ar-tbl .ar-medal.m0{background:#f5c542;color:#4a3500}.ar-tbl .ar-medal.m1{background:#d5dce0;color:#2b3438}.ar-tbl .ar-medal.m2{background:#e2a878;color:#4a2a10}
+.ar-tbl tr.top .ar-who b{font-weight:700}
+.ar-v.normal{background:color-mix(in srgb,#12976a calc(var(--h,0%) * .22),transparent)}
+.ar-tb{display:block;height:4px;border-radius:4px;background:#e1ece6;margin:4px 0 3px auto;width:100%;max-width:130px;overflow:hidden}.ar-tb i{display:block;height:100%;background:#12976a;margin-left:auto}
+@media (max-width:900px){
+  .ar-top{grid-template-columns:minmax(0,1fr)}
+  .ar-hs b{font-size:14px}
+  .ar-chart .ar-bars{min-height:110px}
+}
+@media (max-width:600px){ .ar-bases{grid-template-columns:1fr!important}.ar-bar em{font-size:9px;writing-mode:vertical-rl;transform:rotate(180deg)}.ar-chart{padding:12px 10px}.ar-bars{gap:6px}.ar-hs small{font-size:10px} .ar-kpis2{grid-template-columns:1fr;gap:8px}.ar-k{padding:12px;gap:8px}.ar-k-i{display:none}.ar-k b{font-size:18px}.ar-ring{width:46px;height:46px}.ar-ring b{width:34px;height:34px;font-size:10.5px}.ar-bc{gap:10px} }
 /* v2.28: mês completo */
 .ar-cm{text-align:center!important}
 .ar-mv{flex-direction:row!important;align-items:center!important;gap:10px!important;width:100%;justify-content:center;background:#f1f8f4!important;border:1px dashed #a7d7c0!important}
@@ -1924,7 +1984,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.28';
+const APP_VERSION = '2.29';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -6566,7 +6626,7 @@ function arTabs(){
   </div>`;
 }
 // Duplas do diário no Resumo do mês: o que o diário diz em cada semana e o que está diferente do lançado
-let AR_DM = {};
+let AR_DM = {}, AR_MX = 1;
 const arSugMes = (s, cid) => { const r = AR_DM[s]?.get(String(cid)); return r ? {situacao: r.papel === 'acomp' ? 'dupla' : 'normal', dupla_com: r.com, n: r.n, papel: r.papel} : null; };
 function arDifMes(sems, bases){
   const hj = iso(new Date()), dif = [], falta = [];
@@ -6615,6 +6675,8 @@ function pgArrec(){
   const mesNome = cap(new Date(+ym.slice(0,4), +ym.slice(5) - 1, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'}));
   const prevAnt = (() => { const d = new Date(+ym.slice(0,4), +ym.slice(5) - 2, 1); const ym2 = iso(d).slice(0,7); return arRecsMes(ym2, bases).filter(arConta).reduce((a, r) => a + +r.valor, 0); })();
   const varPct = prevAnt ? Math.round((total - prevAnt) / prevAnt * 100) : null;
+  const semC = semTot.filter((t, i) => sems[i] <= hj && t).length, melhorS = semTot.indexOf(Math.max(...semTot));
+  AR_MX = Math.max(1, ...recs.filter(r => !r.mensal && arConta(r)).map(r => +r.valor));
   $('#page').innerHTML = `${arTabs()}
   ${arAviso()}
   <div class="ar-hero">
@@ -6624,32 +6686,40 @@ function pgArrec(){
       <b class="ar-big">${brl(total)}</b>
       ${(() => { const fim = arFim(sems[sems.length - 1]), acabou = fim < iso(new Date()), pend = fech ? arPendMes(ym, bases).length : sems.filter(s => s >= AR_INICIO && arFim(s) < iso(new Date())).reduce((a, s) => a + arPend(s, bases).filter(c => c.status === 'ativo').length, 0);
         return `<div class="ar-fech ${acabou && !pend ? 'ok' : ''}">${acabou ? (pend ? `<button class="ar-fech-b" data-act="ar-lancar-mes" data-k="${ym}">${ic('alert',13)} Fechamento pendente: ${pend} funcionário(s) — lançar</button>` : `${ic('check',13)} Mês fechado`) : `${ic('clock',13)} Fecha em ${fmtD(fim)}${pend ? ` · ${pend} pendente(s)` : ''}`}</div>`; })()}
-      <div class="ar-sub">${varPct != null ? `<span class="ar-var ${varPct >= 0 ? 'up' : 'down'}">${varPct >= 0 ? '▲' : '▼'} ${Math.abs(varPct)}%</span> vs. mês anterior · ` : ''}${contados.length} funcionário(s) contabilizado(s)${totM ? ` · ${brlC(totM)} lançados como mês completo` : ''}</div>
+      <div class="ar-sub">${varPct != null ? `<span class="ar-var ${varPct >= 0 ? 'up' : 'down'}">${varPct >= 0 ? '▲' : '▼'} ${Math.abs(varPct)}% vs. mês anterior</span>` : ''}${totM ? `<span class="ar-var">${ic('cal',12)} ${brlC(totM)} em mês completo</span>` : ''}</div>
+      <div class="ar-hs">
+        <div><small>Média por funcionário</small><b>${brlC(media)}</b></div>
+        <div><small>Contabilizados</small><b>${contados.length}</b></div>
+        <div><small>Melhor semana</small><b>${semTot[melhorS] ? 'S' + (melhorS + 1) + ' · ' + brlC(semTot[melhorS]) : '—'}</b></div>
+      </div>
     </div>
-    <div class="ar-bars" aria-label="Total por semana">${sems.map((s, i) => `<div class="ar-bar ${s === alvo ? 'alvo' : ''} ${s > hj ? 'fut' : ''}" title="Semana ${i + 1} (${arLbl(s)}${arDias(s) < 7 ? ', ' + arDias(s) + ' dia(s)' : ''}): ${brl(semTot[i])}"><em>${semTot[i] ? brlC(semTot[i]) : ''}</em><i style="height:${Math.max(4, semTot[i] / mx * 100)}%"></i><span>S${i + 1}</span></div>`).join('')}</div>
+    <div class="ar-chart"><div class="ar-chart-h"><b>Por semana</b><small>${semC} de ${sems.length} com lançamento</small></div>
+    <div class="ar-bars" aria-label="Total por semana">${sems.map((s, i) => `<div class="ar-bar ${s === alvo ? 'alvo' : ''} ${s > hj ? 'fut' : ''}" title="Semana ${i + 1} (${arLbl(s)}${arDias(s) < 7 ? ', ' + arDias(s) + ' dia(s)' : ''}): ${brl(semTot[i])}"><em>${semTot[i] ? brlC(semTot[i]) : ''}</em><i style="height:${Math.max(4, semTot[i] / mx * 100)}%"></i><span>S${i + 1}</span></div>`).join('')}</div></div>
   </div>
-  <div class="esc-kpis ar-kpis">
-    <div class="card ek" style="--c:#16a34a"><span>${ic('coin',16)}Média por funcionário</span><b>${brl(media)}</b><small>no mês, só quem foi contabilizado</small></div>
-    <div class="card ek" style="--c:#ca8a04"><span>${ic('trophy',16)}Maior arrecadação</span><b class="ar-k-n">${rank[0] ? esc(firstName(rank[0].c.nome)) : '—'}</b><small>${rank[0] ? brl(rank[0].t) + ' · ' + bName(rank[0].c.base) : 'sem lançamentos'}</small></div>
-    <div class="card ek" style="--c:#0d9488"><span>${ic('pair',16)}Em dupla / sem POS</span><b>${recs.filter(r => r.situacao === 'dupla').length} / ${recs.filter(r => r.situacao === 'sem_pos').length}</b><small>semanas que não entram na soma</small></div>
-    ${fech ? (() => { const tp = arPessoasMes(ym, bases).length, pp = arPendMes(ym, bases).length; return `<div class="card ek" style="--c:${pp ? '#ef4444' : '#2563eb'}" ${pp ? `data-act="ar-lancar-mes" data-k="${ym}" role="button"` : ''}><span>${ic('cal',16)}Fechamento do mês</span><b>${tp - pp}/${tp}</b><small>${pp ? pp + ' pendente(s) — toque para lançar' : 'tudo fechado'}</small></div>`; })() : `<div class="card ek" style="--c:${pendAlvo.length ? '#ef4444' : '#2563eb'}" ${pendAlvo.length ? 'data-act="ar-lancar" role="button"' : ''}><span>${ic('checks',16)}Semana ${arLbl(alvo)}</span><b>${sems.includes(alvo) ? `${totPessoasAlvo - pendAlvo.length}/${totPessoasAlvo}` : '—'}</b><small>${!sems.includes(alvo) ? 'não é deste mês' : pendAlvo.length ? pendAlvo.length + ' sem lançamento — toque para lançar' : 'tudo lançado'}</small></div>`}
+  <div class="ar-top">
+    <div class="ar-pod">${rank.length ? [1, 0, 2].map(i => rank[i] ? `<button class="ar-pd p${i}" data-act="c-open" data-id="${rank[i].c.id}"><span class="ar-pd-m">${i + 1}º</span>${avc(rank[i].c, i ? 44 : 54)}<b>${esc(firstName(rank[i].c.nome))}</b><small>${bName(rank[i].c.base)}</small><strong>${brl(rank[i].t)}</strong><i class="ar-pd-b"></i></button>` : '<div class="ar-pd vazio"></div>').join('') : `<div class="ar-pod-v">${ic('trophy',22)}<small>O pódio aparece quando houver lançamentos no mês.</small></div>`}</div>
+    <div class="ar-kpis2">
+    <div class="ar-k" style="--c:#0d9488"><span class="ar-k-i">${ic('pair',16)}</span><div><small>Em dupla / sem POS</small><b>${recs.filter(r => r.situacao === 'dupla').length} / ${recs.filter(r => r.situacao === 'sem_pos').length}</b><em>lançamentos fora da soma</em></div></div>
+    ${fech ? (() => { const tp = arPessoasMes(ym, bases).length, pp = arPendMes(ym, bases).length; return `<div class="ar-k ${pp ? 'go' : ''}" style="--c:${pp ? '#dc2626' : '#0b6b4b'}" ${pp ? `data-act="ar-lancar-mes" data-k="${ym}" role="button"` : ''}><span class="ar-k-i">${ic('cal',16)}</span><div><small>Fechamento do mês</small><b>${tp - pp}/${tp}</b><em>${pp ? pp + ' pendente(s) — toque para lançar' : 'tudo fechado'}</em></div><span class="ar-k-p"><i style="width:${tp ? (tp - pp) / tp * 100 : 100}%"></i></span></div>`; })() : `<div class="ar-k ${pendAlvo.length ? 'go' : ''}" style="--c:${pendAlvo.length ? '#dc2626' : '#0b6b4b'}" ${pendAlvo.length ? 'data-act="ar-lancar" role="button"' : ''}><span class="ar-k-i">${ic('checks',16)}</span><div><small>Semana ${arLbl(alvo)}</small><b>${sems.includes(alvo) ? `${totPessoasAlvo - pendAlvo.length}/${totPessoasAlvo}` : '—'}</b><em>${!sems.includes(alvo) ? 'não é deste mês' : pendAlvo.length ? pendAlvo.length + ' sem lançamento — toque para lançar' : 'tudo lançado'}</em></div>${sems.includes(alvo) ? `<span class="ar-k-p"><i style="width:${totPessoasAlvo ? (totPessoasAlvo - pendAlvo.length) / totPessoasAlvo * 100 : 100}%"></i></span>` : ''}</div>`}
+    <div class="ar-k" style="--c:#ca8a04"><span class="ar-k-i">${ic('coin',16)}</span><div><small>Maior semana individual</small><b>${(() => { const m = recs.filter(r => !r.mensal && arConta(r)).sort((a,b) => b.valor - a.valor)[0]; return m ? brlC(m.valor) + `</b><em>${esc(firstName((C(m.colaborador_id) || CX(m.colaborador_id))?.nome || ''))} · ${arLbl(m.semana)}</em>` : '—</b><em>sem lançamentos</em>'; })()}</div></div>
+    </div>
   </div>
   ${!S.base && BKEYS.filter(allowed).length > 1 ? `<div class="ar-bases">${BKEYS.filter(allowed).map(k => { const t = arRecsMes(ym, [k]).filter(arConta).reduce((a, r) => a + +r.valor, 0);
       const tp = fech ? arPessoasMes(ym, [k]).length : sems.includes(alvo) ? arPessoas(alvo, [k]).length : 0, pp = fech ? arPendMes(ym, [k]).length : sems.includes(alvo) ? arPend(alvo, [k]).filter(c => c.status === 'ativo').length : 0, pc = tp ? Math.round((tp - pp) / tp * 100) : 100;
-      return `<button class="ar-bc ${AR.b === k ? 'on' : ''}" style="--c:${BASES[k].c}" data-act="ar-b" data-k="${k}"><span class="ar-bc-h">${emblem(k,16,5)}<b>${BASES[k].nome}</b></span><strong>${brl(t)}</strong><span class="ar-prog"><i style="width:${pc}%"></i></span><small>${fech ? (pp ? `${pp} pendente(s) no fechamento` : `mês fechado · ${tp} funcionário(s)`) : sems.includes(alvo) ? (pp ? `${pp} sem lançamento na semana ${arLbl(alvo)}` : 'semana em dia') : ' '}</small></button>`; }).join('')}</div>` : ''}
+      return `<button class="ar-bc ${AR.b === k ? 'on' : ''}" style="--c:${BASES[k].c}" data-act="ar-b" data-k="${k}"><span class="ar-ring" style="--p:${pc}"><b>${pc}%<small>lançado</small></b></span><span class="ar-bc-t"><span class="ar-bc-h">${emblem(k,14,4)}<b>${BASES[k].nome}</b></span><strong>${brl(t)}</strong><span class="ar-share"><i style="width:${total ? Math.round(t / total * 100) : 0}%"></i></span><em>${total ? Math.round(t / total * 100) : 0}% do total</em><small>${fech ? (pp ? `${pp} pendente(s) no fechamento` : `mês fechado · ${tp} funcionário(s)`) : sems.includes(alvo) ? (pp ? `${pp} sem lançamento na semana ${arLbl(alvo)}` : 'semana em dia') : ' '}</small></span></button>`; }).join('')}</div>` : ''}
   ${nParMes ? `<div class="ar-dia ${dd.dif.length || dd.falta.length ? '' : 'ok'}">${ic('notebook',16)}<div><b>Diário de bordo: ${nParMes} dupla(s) registrada(s) nas semanas deste mês</b><small>${dd.dif.length || dd.falta.length ? `${dd.dif.length ? `<b class="late">${dd.dif.length} lançamento(s) diferente(s) do diário</b> (marcados na tabela). ` : ''}${dd.falta.length ? `${dd.falta.length} pessoa(s) em dupla ainda sem lançamento.` : ''}` : `${ic('check',12)} Os lançamentos do mês batem com as duplas do diário.`}</small></div>${dd.dif.length || dd.falta.length ? `<button class="btn sm" data-act="ar-dia-mes">${ic('refresh',14)}Aplicar o diário no mês</button>` : ''}</div>` : ''}
   <div class="toolbar">
     <label class="search">${ic('search',16)}<input id="arq" placeholder="Buscar funcionário..." value="${esc(AR.q)}"></label>
     <select class="sel" id="arord" aria-label="Ordenar"><option value="total" ${AR.ord === 'total' ? 'selected' : ''}>Maior total</option><option value="media" ${AR.ord === 'media' ? 'selected' : ''}>Maior média</option><option value="nome" ${AR.ord === 'nome' ? 'selected' : ''}>Nome (A→Z)</option></select>
     <div class="tb-right"><button class="btn" data-act="ar-xls">${ic('download',16)}<span class="hide-s">Exportar</span></button>${fech ? `<button class="btn pri" data-act="ar-lancar-mes" data-k="${ym}">${ic('cal',16)}Lançar mês fechado</button>` : `<button class="btn pri" data-act="ar-lancar">${ic('coin',16)}Lançar semana</button>`}</div>
   </div>
-  <div class="card ar-card">${lista.length ? `<div class="ar-scroll"><table class="ar-tbl"><thead><tr><th class="ar-who">Funcionário</th>${sems.map((s, i) => `<th class="ar-w ${s === alvo ? 'alvo' : ''}"><b>Semana ${i + 1}</b><small>${arLbl(s)}${arDias(s) < 7 ? ` · ${arDias(s)} dia${arDias(s) > 1 ? 's' : ''}` : ''}</small></th>`).join('')}<th class="ar-tot">Total do mês</th></tr></thead><tbody>
-    ${lista.map(l => { const p = pos.get(String(l.c.id)); return `<tr><td class="ar-who"><div class="ar-p" data-act="c-open" data-id="${l.c.id}" role="button">${p != null && p < 3 ? `<span class="ar-medal m${p}">${p + 1}</span>` : ''}${avc(l.c, 32)}<span><b>${esc(l.c.nome)}</b><small>${emblem(l.c.base,7,2)}${bName(l.c.base)}${posCom(l.c) ? ' · POS em dupla com ' + esc(firstName(posCom(l.c).nome)) : !l.c.pos ? ' · sem POS cadastrado' : ''}</small></span></div></td>
+  <div class="card ar-card">${lista.length ? `<div class="ar-scroll"><table class="ar-tbl"><thead><tr><th class="ar-rk">#</th><th class="ar-who">Funcionário</th>${sems.map((s, i) => `<th class="ar-w ${s === alvo ? 'alvo' : ''}"><b>Semana ${i + 1}</b><small>${arLbl(s)}${arDias(s) < 7 ? ` · ${arDias(s)} dia${arDias(s) > 1 ? 's' : ''}` : ''}</small></th>`).join('')}<th class="ar-tot">Total do mês</th></tr></thead><tbody>
+    ${lista.map(l => { const p = pos.get(String(l.c.id)); return `<tr class="${p != null && p < 3 ? 'top' : ''}"><td class="ar-rk">${p != null ? `<span class="ar-medal ${p < 3 ? 'm' + p : ''}">${p + 1}</span>` : '<span class="ar-medal z">–</span>'}</td><td class="ar-who"><div class="ar-p" data-act="c-open" data-id="${l.c.id}" role="button">${avc(l.c, 32)}<span><b>${esc(l.c.nome)}</b><small>${emblem(l.c.base,7,2)}${bName(l.c.base)}${posCom(l.c) ? ' · POS em dupla com ' + esc(firstName(posCom(l.c).nome)) : !l.c.pos ? ' · sem POS cadastrado' : ''}</small></span></div></td>
       ${l.m ? `<td class="ar-c ar-cm" colspan="${sems.length}"><button class="ar-v ar-mv ${l.m.situacao}" data-act="ar-edit" data-id="${l.c.id}" data-k="${ym}-01" data-m="1" title="Lançado por ${esc(l.m.lancado_por_nome || '—')}${l.m.obs ? ' — ' + esc(l.m.obs) : ''}"><span class="ar-mtag">${ic('cal',11)}Mês completo</span>${l.m.situacao === 'normal' ? `<b>${brl(l.m.valor)}</b>` : `<span class="ar-tag ${l.m.situacao}">${AR_SIT[l.m.situacao].label}</span>`}</button></td>`
         : l.semNada ? `<td class="ar-c ar-cm" colspan="${sems.length}"><button class="ar-pend" data-act="ar-edit" data-id="${l.c.id}" data-k="${ym}-01" data-m="1">${ic('plus',12)}lançar mês completo</button></td>`
         : sems.map(s => arCell(l.c, s, arRec(l.c.id, s))).join('')}
-      <td class="ar-tot"><b>${brl(l.t)}</b><small>${l.m ? (arConta(l.m) ? 'lançado como mês completo' : 'não entra na soma') : l.n ? `${l.n} semana(s) · média ${brlC(l.med)}` : 'nada contabilizado'}</small></td></tr>`; }).join('')}
-    </tbody><tfoot><tr><td class="ar-who"><b>Total</b></td>${semTot.map(t => `<td><b>${t ? brl(t) : '—'}</b></td>`).join('')}<td class="ar-tot"><b>${brl(total)}</b></td></tr></tfoot></table></div>`
+      <td class="ar-tot"><b>${brl(l.t)}</b><span class="ar-tb"><i style="width:${rank[0] ? Math.round(l.t / rank[0].t * 100) : 0}%"></i></span><small>${l.m ? (arConta(l.m) ? 'lançado como mês completo' : 'não entra na soma') : l.n ? `${l.n} semana(s) · média ${brlC(l.med)}` : 'nada contabilizado'}</small></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td class="ar-rk"></td><td class="ar-who"><b>Total</b></td>${semTot.map(t => `<td><b>${t ? brl(t) : '—'}</b></td>`).join('')}<td class="ar-tot"><b>${brl(total)}</b></td></tr></tfoot></table></div>`
     : empty('coin', 'Ninguém para mostrar', 'Cadastre os colaboradores das bases para lançar a arrecadação.')}</div>
   <p class="f-hint ar-leg"><span class="ar-tag dupla">Em dupla</span> e <span class="ar-tag sem_pos">Sem POS</span> ficam registrados, mas não entram na soma. ${fech ? 'Mês fechado: quem não teve nenhuma semana lançada recebe o <b>mês completo</b> de uma vez; quem lançou por semana completa só as semanas que faltaram.' : 'Toque em qualquer semana para lançar ou editar. Depois que o mês fecha, quem ficou sem nenhuma semana é lançado como mês completo.'}</p>`;
   let tm; $('#arq').oninput = e => { clearTimeout(tm); tm = setTimeout(() => { AR.q = e.target.value; pgArrec(); const n = $('#arq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
@@ -6660,13 +6730,13 @@ function arCell(c, s, r){
   const dTxt = sg ? (sg.situacao === 'dupla' ? `Diário: acompanhando ${nm(sg.dupla_com)} (${sg.n} dia(s))` : `Diário: com a POS, em dupla com ${nm(sg.dupla_com)} (${sg.n} dia(s))`) : '';
   if (!r) return `<td class="ar-c">${fut || s < AR_INICIO || (arFechado(arMesDe(s)) && !arTemSem(c.id, arMesDe(s))) ? '<span class="ar-fut">—</span>' : `<button class="ar-pend ${atual ? 'cur' : ''} ${sg?.situacao === 'dupla' ? 'dup' : ''}" data-act="ar-edit" data-id="${c.id}" data-k="${s}" title="${atual ? 'Semana em andamento' : 'Sem lançamento'}${dTxt ? ' · ' + dTxt : ''}">${atual ? 'em andamento' : sg?.situacao === 'dupla' ? ic('pair',12) + 'em dupla?' : ic('plus',12) + 'lançar'}</button>`}${sg && !fut ? `<i class="ar-dmk" title="${dTxt}"></i>` : ''}</td>`;
   const dif = sg && ((r.situacao === 'dupla') !== (sg.situacao === 'dupla') || (r.situacao === 'dupla' && r.dupla_com && !sameId(r.dupla_com, sg.dupla_com)));
-  return `<td class="ar-c ${dif ? 'dif' : ''}"><button class="ar-v ${r.situacao}" data-act="ar-edit" data-id="${c.id}" data-k="${s}" title="Lançado por ${esc(r.lancado_por_nome || '—')}${r.obs ? ' — ' + esc(r.obs) : ''}${dTxt ? ' · ' + dTxt : ''}${dif ? ' — DIFERENTE DO DIÁRIO' : ''}">${r.situacao === 'normal' ? brl(r.valor) : `<span class="ar-tag ${r.situacao}">${AR_SIT[r.situacao].label}</span>${r.situacao === 'dupla' && r.dupla_com ? `<small class="ar-com">c/ ${nm(r.dupla_com)}</small>` : ''}${+r.valor ? `<small>${brl(r.valor)}</small>` : ''}`}${r.obs ? '<i class="ar-ob"></i>' : ''}${dif ? `<em class="ar-dif">${ic('notebook',10)}diário: ${sg.situacao === 'dupla' ? 'em dupla' : 'com a POS'}</em>` : ''}</button>${sg && !dif ? `<i class="ar-dmk" title="${dTxt}"></i>` : ''}</td>`;
+  return `<td class="ar-c ${dif ? 'dif' : ''}"><button class="ar-v ${r.situacao}" style="--h:${r.situacao === 'normal' ? Math.round(Math.min(1, r.valor / AR_MX) * 100) : 0}%" data-act="ar-edit" data-id="${c.id}" data-k="${s}" title="Lançado por ${esc(r.lancado_por_nome || '—')}${r.obs ? ' — ' + esc(r.obs) : ''}${dTxt ? ' · ' + dTxt : ''}${dif ? ' — DIFERENTE DO DIÁRIO' : ''}">${r.situacao === 'normal' ? brl(r.valor) : `<span class="ar-tag ${r.situacao}">${AR_SIT[r.situacao].label}</span>${r.situacao === 'dupla' && r.dupla_com ? `<small class="ar-com">c/ ${nm(r.dupla_com)}</small>` : ''}${+r.valor ? `<small>${brl(r.valor)}</small>` : ''}`}${r.obs ? '<i class="ar-ob"></i>' : ''}${dif ? `<em class="ar-dif">${ic('notebook',10)}diário: ${sg.situacao === 'dupla' ? 'em dupla' : 'com a POS'}</em>` : ''}</button>${sg && !dif ? `<i class="ar-dmk" title="${dTxt}"></i>` : ''}</td>`;
 }
 function arAviso(){
   const per = arPendPer(BKEYS.filter(k => allowed(k) && (!S.base || k === S.base)));
   if (!per.length) return '';
   const n = per.reduce((a, x) => a + x.l.length, 0);
-  return `<div class="ar-alert">${ic('bell',18)}<div><b>${per.length === 1 ? `Lance a arrecadação de ${arPerTxt(per[0])}` : `Há ${per.length} períodos com arrecadação para lançar`}</b><small>${per.map(x => `${arPerTxt(x)}: ${x.l.length} funcionário(s)${isAdmin() ? ' (' + [...new Set(x.l.map(c => bName(c.base)))].join(', ') + ')' : ''}`).join(' · ')}. No mês vigente a arrecadação é lançada por semana; mês fechado sem semanas lançadas vira mês completo.</small></div><button class="btn pri sm" data-act="${per[0].mes ? 'ar-lancar-mes' : 'ar-lancar'}" data-k="${per[0].mes ? per[0].ym : per[0].s}">Lançar agora</button></div>`;
+  return `<div class="ar-alert"><span class="ar-alert-i">${ic('bell',16)}</span><div><b>${n} lançamento(s) pendente(s)</b><div class="ar-alert-c">${per.map(x => `<button data-act="${x.mes ? 'ar-lancar-mes' : 'ar-lancar'}" data-k="${x.mes ? x.ym : x.s}" title="${isAdmin() ? esc([...new Set(x.l.map(c => bName(c.base)))].join(', ')) : ''}">${x.mes ? ic('cal',12) : ic('coin',12)}${arPerTxt(x)}<em>${x.l.length}</em></button>`).join('')}</div></div><button class="btn pri sm" data-act="${per[0].mes ? 'ar-lancar-mes' : 'ar-lancar'}" data-k="${per[0].mes ? per[0].ym : per[0].s}">Lançar agora</button></div>`;
 }
 /* ----- Lançar semana (todos de uma vez) ----- */
 let ARL = null;   // rascunho: {cid: {valor, situacao, dupla_com, obs}}
