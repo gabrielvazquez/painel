@@ -1713,6 +1713,26 @@ button,a,[data-act],[data-nav],label,select,input{touch-action:manipulation}
   .ar-chart .ar-bars{min-height:110px}
 }
 @media (max-width:600px){ .ar-bases{grid-template-columns:1fr!important}.ar-bar em{font-size:9px;writing-mode:vertical-rl;transform:rotate(180deg)}.ar-chart{padding:12px 10px}.ar-bars{gap:6px}.ar-hs small{font-size:10px} .ar-kpis2{grid-template-columns:1fr;gap:8px}.ar-k{padding:12px;gap:8px}.ar-k-i{display:none}.ar-k b{font-size:18px}.ar-ring{width:46px;height:46px}.ar-ring b{width:34px;height:34px;font-size:10.5px}.ar-bc{gap:10px} }
+/* v2.33: resumo único */
+.ar-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.ar-mes2{display:flex;align-items:center;gap:10px}.ar-mes2>div{min-width:150px;text-align:center}
+.ar-mes2 b{display:block;font-family:'Space Grotesk',Poppins,sans-serif;font-size:20px;line-height:1.15}.ar-mes2 small{font-size:12px;color:var(--muted)}
+.ar-head-b{display:flex;flex-wrap:wrap;gap:8px}
+.ar-passo{display:flex;align-items:center;gap:14px;background:#fffaf0;border:1px solid #f5d9a8;border-radius:16px;padding:14px 16px;margin-bottom:16px}
+.ar-passo>div{flex:1;min-width:0}.ar-passo b{font-size:14.5px}.ar-passo small{display:block;font-size:12.5px;color:#7a4b00;margin-top:2px}
+.ar-passo-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fdecc8;color:#b45309}
+.ar-passo-p{display:block;height:6px;border-radius:6px;background:#f6e7c8;margin-top:8px;max-width:420px;overflow:hidden}.ar-passo-p i{display:block;height:100%;background:#d97706;border-radius:6px}
+.ar-passo.ok{background:#f0fdf4;border-color:#bbf7d0}.ar-passo.ok small{color:#166534}.ar-passo.ok .ar-passo-i{background:#dcfce7;color:#15803d}
+.ar-bl{background:#fff;border:1px solid #dde7e2;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.ar-bl-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 4px}.ar-bl-h b{font-size:14px}.ar-bl-h small{font-size:11px;color:var(--muted)}
+.ar-bl-i{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;text-align:left;border:1px solid transparent;background:none;border-radius:12px;padding:8px 10px;cursor:pointer}
+.ar-bl-i:hover{background:#f6faf8}.ar-bl-i.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,#fff)}.ar-bl-i:disabled{cursor:default}
+.ar-bl-n{display:flex;align-items:center;gap:7px}.ar-bl-n b{font-size:13.5px}
+.ar-bl-i strong{font-family:'Space Grotesk',Poppins,sans-serif;font-size:15px;text-align:right}
+.ar-bl-b{grid-column:1/-1;display:block;height:6px;border-radius:6px;background:#eef3f0;overflow:hidden}.ar-bl-b i{display:block;height:100%;background:var(--c);border-radius:6px}
+.ar-bl-i small{grid-column:1/-1;font-size:11px;color:var(--muted)}.ar-bl-i small em{font-style:normal;color:#b45309;font-weight:600}
+.ar-back{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}.ar-back span{display:flex;align-items:center;gap:8px;font-size:16px;color:#0b6b4b}
+@media (max-width:600px){ .ar-passo{flex-wrap:wrap}.ar-passo .btn{width:100%}.ar-mes2>div{min-width:0} }
 /* v2.28: mês completo */
 .ar-cm{text-align:center!important}
 .ar-mv{flex-direction:row!important;align-items:center!important;gap:10px!important;width:100%;justify-content:center;background:#f1f8f4!important;border:1px dashed #a7d7c0!important}
@@ -1986,7 +2006,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.32';
+const APP_VERSION = '2.33';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -6641,21 +6661,16 @@ const arPessoas = (s, bases = arBases()) => { const ids = new Set((S.arr || []).
   return S.colabs.filter(c => bases.includes(c.base) && (c.status === 'ativo' || ids.has(String(c.id)))).sort((a,b) => a.nome.localeCompare(b.nome,'pt')); };
 const arPend = (s, bases) => s < AR_INICIO ? [] : arPessoas(s, bases).filter(c => !arRec(c.id, s) && (!arFechado(arMesDe(s)) || (arTemSem(c.id, arMesDe(s)) && !arRecM(c.id, arMesDe(s)))));
 const arPendPer = (bases = BKEYS.filter(allowed)) => { if (!S.profile || !(isAdmin() || isLid(S.profile))) return [];
-  const sem = arEncerrados().filter(s => !arFechado(arMesDe(s))).map(s => ({s, l:arPend(s, bases).filter(c => c.status === 'ativo')}));
-  const mes = arMesesFech().map(ym => ({s:ym + '-01', ym, mes:true, l:arPendMes(ym, bases)}));
-  return [...mes, ...sem.reverse()].filter(x => x.l.length); };
+  // v2.33: só o que é do momento — a última semana encerrada, se ela for do mês vigente. Nada de meses ou semanas antigas.
+  const alvo = arAlvo(); if (alvo < AR_INICIO || arMesDe(alvo) !== arYM()) return [];
+  const l = arPend(alvo, bases).filter(c => c.status === 'ativo'); return l.length ? [{s:alvo, l}] : []; };
 const arPerTxt = x => x.mes ? `${arMesNome(x.ym)} (mês fechado)` : arLbl(x.s);
 const arPendMinhas = () => arPendPer().flatMap(x => x.l);
 
 function arTabs(){
-  const t = AR.tab, pp = arPendPer().filter(x => true), f = c => !S.base || c.base === S.base;
-  const p = pp.filter(x => !x.mes).flatMap(x => x.l).filter(f).length, pm = pp.filter(x => x.mes).flatMap(x => x.l).filter(f).length;
-  return `<div class="ex-tabs col-tabs ar-tabs" role="tablist">
-    <button class="${!t ? 'on' : ''}" data-act="ar-tab" data-k="">${ic('dash',15)}Resumo do mês</button>
-    <button class="${t === 'lancar' ? 'on' : ''}" data-act="ar-tab" data-k="lancar">${ic('coin',15)}Lançar semana${p ? `<em class="hot">${p}</em>` : ''}</button>
-    <button class="${t === 'mes' ? 'on' : ''}" data-act="ar-tab" data-k="mes">${ic('cal',15)}Mês fechado${pm ? `<em class="hot">${pm}</em>` : ''}</button>
-    ${isAdmin() ? `<button class="${t === 'log' ? 'on' : ''}" data-act="ar-tab" data-k="log">${ic('clock',15)}Registro<em>${(S.arrLog || []).length}</em></button>` : ''}
-  </div>`;
+  const t = AR.tab; if (!t) return '';
+  const tit = t === 'lancar' ? ['coin', 'Lançar semana'] : t === 'mes' ? ['cal', 'Lançar mês fechado'] : ['clock', 'Histórico de lançamentos'];
+  return `<div class="ar-back"><button class="btn ghost" data-act="ar-tab" data-k="">${ic('chevL',16)}Voltar ao resumo</button><span>${ic(tit[0],16)}<b>${tit[1]}</b></span></div>`;
 }
 // Duplas do diário no Resumo do mês: o que o diário diz em cada semana e o que está diferente do lançado
 let AR_DM = {}, AR_MX = 1;
@@ -6683,7 +6698,7 @@ async function arAplicaMes(){
   } catch(e){ err(e); }
 }
 function pgArrec(){
-  if (!AR.mes) AR.mes = arMesDe(arAlvo());
+  if (!AR.mes) AR.mes = arYM();
   if (AR.tab === 'lancar') return pgArLancar();
   if (AR.tab === 'mes') return pgArMes();
   if (AR.tab === 'log' && isAdmin()) return pgArLog();
@@ -6709,20 +6724,30 @@ function pgArrec(){
   const varPct = prevAnt ? Math.round((total - prevAnt) / prevAnt * 100) : null;
   const semC = semTot.filter((t, i) => sems[i] <= hj && t).length, melhorS = semTot.indexOf(Math.max(...semTot));
   AR_MX = Math.max(1, ...recs.filter(r => !r.mensal && arConta(r)).map(r => +r.valor));
-  $('#page').innerHTML = `${arTabs()}
-  ${arAviso()}
+  const vig = ym === arYM(), alvoAqui = vig && sems.includes(alvo) && alvo >= AR_INICIO;
+  const passo = !alvoAqui ? '' : pendAlvo.length
+    ? `<div class="ar-passo"><span class="ar-passo-i">${ic('coin',18)}</span><div><b>Semana de ${fmtD(alvo)} a ${fmtD(arFim(alvo))}</b><small>Faltam <b>${pendAlvo.length}</b> de ${totPessoasAlvo} funcionário(s) — lance os valores da semana que acabou.</small><span class="ar-passo-p"><i style="width:${totPessoasAlvo ? (totPessoasAlvo - pendAlvo.length) / totPessoasAlvo * 100 : 0}%"></i></span></div><button class="btn pri" data-act="ar-lancar" data-k="${alvo}">Lançar agora</button></div>`
+    : `<div class="ar-passo ok"><span class="ar-passo-i">${ic('check',18)}</span><div><b>Semana de ${fmtD(alvo)} a ${fmtD(arFim(alvo))} toda lançada</b><small>${totPessoasAlvo} funcionário(s). A próxima semana fecha em ${fmtD(arFim(hj))}.</small></div></div>`;
+  $('#page').innerHTML = `
+  <div class="ar-head">
+    <div class="ar-mes2"><button class="icon-btn bord" data-act="ar-mes" data-k="-1" aria-label="Mês anterior">${ic('chevL',18)}</button><div><b>${mesNome}</b><small>${vig ? 'mês vigente' : fech ? 'mês fechado' : 'mês futuro'}${S.base || AR.b ? ' · ' + bName(S.base || AR.b) : ''}</small></div><button class="icon-btn bord" data-act="ar-mes" data-k="1" aria-label="Próximo mês">${ic('chevR',18)}</button>${vig ? '' : `<button class="btn sm ghost" data-act="ar-mes-hoje">Mês atual</button>`}</div>
+    <div class="ar-head-b">
+      ${isAdmin() ? `<button class="btn ghost" data-act="ar-tab" data-k="log" title="Quem lançou e alterou cada valor">${ic('clock',16)}<span class="hide-s">Histórico</span></button>` : ''}
+      <button class="btn" data-act="ar-xls">${ic('download',16)}<span class="hide-s">Exportar</span></button>
+      ${fech ? `<button class="btn pri" data-act="ar-lancar-mes" data-k="${ym}">${ic('cal',16)}Lançar mês</button>` : vig ? `<button class="btn pri" data-act="ar-lancar">${ic('coin',16)}Lançar semana</button>` : ''}
+    </div>
+  </div>
+  ${passo}
   <div class="ar-hero">
     <div class="ar-hero-l">
-      <div class="ar-mes"><button class="icon-btn" data-act="ar-mes" data-k="-1" aria-label="Mês anterior">${ic('chevL',18)}</button><span>${mesNome}</span><button class="icon-btn" data-act="ar-mes" data-k="1" aria-label="Próximo mês">${ic('chevR',18)}</button></div>
       <small>Total arrecadado${S.base || AR.b ? ' em ' + bName(S.base || AR.b) : bases.length > 1 ? ' nas ' + bases.length + ' bases' : ''}</small>
       <b class="ar-big">${brl(total)}</b>
-      ${(() => { const fim = arFim(sems[sems.length - 1]), acabou = fim < iso(new Date()), pend = fech ? arPendMes(ym, bases).length : sems.filter(s => s >= AR_INICIO && arFim(s) < iso(new Date())).reduce((a, s) => a + arPend(s, bases).filter(c => c.status === 'ativo').length, 0);
-        return `<div class="ar-fech ${acabou && !pend ? 'ok' : ''}">${acabou ? (pend ? `<button class="ar-fech-b" data-act="ar-lancar-mes" data-k="${ym}">${ic('alert',13)} Fechamento pendente: ${pend} funcionário(s) — lançar</button>` : `${ic('check',13)} Mês fechado`) : `${ic('clock',13)} Fecha em ${fmtD(fim)}${pend ? ` · ${pend} pendente(s)` : ''}`}</div>`; })()}
+      <div class="ar-fech ${fech ? 'ok' : ''}">${fech ? `${ic('check',13)} Mês fechado em ${fmtD(arFim(sems[sems.length - 1]))}` : `${ic('clock',13)} Fecha em ${fmtD(arFim(sems[sems.length - 1]))}`}</div>
       <div class="ar-sub">${varPct != null ? `<span class="ar-var ${varPct >= 0 ? 'up' : 'down'}">${varPct >= 0 ? '▲' : '▼'} ${Math.abs(varPct)}% vs. mês anterior</span>` : ''}${totM ? `<span class="ar-var">${ic('cal',12)} ${brlC(totM)} em mês completo</span>` : ''}</div>
       <div class="ar-hs">
         <div><small>Média por funcionário</small><b>${brlC(media)}</b></div>
         <div><small>Contabilizados</small><b>${contados.length}</b></div>
-        <div><small>Melhor semana</small><b>${semTot[melhorS] ? 'S' + (melhorS + 1) + ' · ' + brlC(semTot[melhorS]) : '—'}</b></div>
+        <div><small>Em dupla · sem POS</small><b>${recs.filter(r => r.situacao === 'dupla').length} · ${recs.filter(r => r.situacao === 'sem_pos').length}</b></div>
       </div>
     </div>
     <div class="ar-chart"><div class="ar-chart-h"><b>Por semana</b><small>${semC} de ${sems.length} com lançamento</small></div>
@@ -6730,20 +6755,17 @@ function pgArrec(){
   </div>
   <div class="ar-top">
     <div class="ar-pod">${rank.length ? [1, 0, 2].map(i => rank[i] ? `<button class="ar-pd p${i}" data-act="c-open" data-id="${rank[i].c.id}"><span class="ar-pd-m">${i + 1}º</span>${avc(rank[i].c, i ? 44 : 54)}<b>${esc(firstName(rank[i].c.nome))}</b><small>${bName(rank[i].c.base)}</small><strong>${brl(rank[i].t)}</strong><i class="ar-pd-b"></i></button>` : '<div class="ar-pd vazio"></div>').join('') : `<div class="ar-pod-v">${ic('trophy',22)}<small>O pódio aparece quando houver lançamentos no mês.</small></div>`}</div>
-    <div class="ar-kpis2">
-    <div class="ar-k" style="--c:#0d9488"><span class="ar-k-i">${ic('pair',16)}</span><div><small>Em dupla / sem POS</small><b>${recs.filter(r => r.situacao === 'dupla').length} / ${recs.filter(r => r.situacao === 'sem_pos').length}</b><em>lançamentos fora da soma</em></div></div>
-    ${fech ? (() => { const tp = arPessoasMes(ym, bases).length, pp = arPendMes(ym, bases).length; return `<div class="ar-k ${pp ? 'go' : ''}" style="--c:${pp ? '#dc2626' : '#0b6b4b'}" ${pp ? `data-act="ar-lancar-mes" data-k="${ym}" role="button"` : ''}><span class="ar-k-i">${ic('cal',16)}</span><div><small>Fechamento do mês</small><b>${tp - pp}/${tp}</b><em>${pp ? pp + ' pendente(s) — toque para lançar' : 'tudo fechado'}</em></div><span class="ar-k-p"><i style="width:${tp ? (tp - pp) / tp * 100 : 100}%"></i></span></div>`; })() : `<div class="ar-k ${pendAlvo.length ? 'go' : ''}" style="--c:${pendAlvo.length ? '#dc2626' : '#0b6b4b'}" ${pendAlvo.length ? 'data-act="ar-lancar" role="button"' : ''}><span class="ar-k-i">${ic('checks',16)}</span><div><small>Semana ${arLbl(alvo)}</small><b>${sems.includes(alvo) ? `${totPessoasAlvo - pendAlvo.length}/${totPessoasAlvo}` : '—'}</b><em>${!sems.includes(alvo) ? 'não é deste mês' : pendAlvo.length ? pendAlvo.length + ' sem lançamento — toque para lançar' : 'tudo lançado'}</em></div>${sems.includes(alvo) ? `<span class="ar-k-p"><i style="width:${totPessoasAlvo ? (totPessoasAlvo - pendAlvo.length) / totPessoasAlvo * 100 : 100}%"></i></span>` : ''}</div>`}
-    <div class="ar-k" style="--c:#ca8a04"><span class="ar-k-i">${ic('coin',16)}</span><div><small>Maior semana individual</small><b>${(() => { const m = recs.filter(r => !r.mensal && arConta(r)).sort((a,b) => b.valor - a.valor)[0]; return m ? brlC(m.valor) + `</b><em>${esc(firstName((C(m.colaborador_id) || CX(m.colaborador_id))?.nome || ''))} · ${arLbl(m.semana)}</em>` : '—</b><em>sem lançamentos</em>'; })()}</div></div>
+    <div class="ar-bl">
+      <div class="ar-bl-h"><b>Por base</b><small>toque para filtrar</small></div>
+      ${(() => { const bs = BKEYS.filter(k => allowed(k) && (!S.base || k === S.base)), tb = bs.map(k => [k, arRecsMes(ym, [k]).filter(arConta).reduce((a, r) => a + +r.valor, 0)]), mxb = Math.max(1, ...tb.map(x => x[1]));
+        return tb.map(([k, t]) => { const tp = alvoAqui ? arPessoas(alvo, [k]).length : 0, pp = alvoAqui ? arPend(alvo, [k]).filter(c => c.status === 'ativo').length : 0;
+          return `<button class="ar-bl-i ${AR.b === k ? 'on' : ''}" style="--c:${BASES[k].c}" data-act="ar-b" data-k="${k}" ${S.base ? 'disabled' : ''}><span class="ar-bl-n">${emblem(k,16,5)}<b>${BASES[k].nome}</b></span><strong>${brl(t)}</strong><span class="ar-bl-b"><i style="width:${Math.round(t / mxb * 100)}%"></i></span><small>${total ? Math.round(t / total * 100) + '% do total' : '—'}${alvoAqui ? (pp ? ` · <em>faltam ${pp}</em>` : ' · semana ok') : ''}</small></button>`; }).join(''); })()}
     </div>
   </div>
-  ${!S.base && BKEYS.filter(allowed).length > 1 ? `<div class="ar-bases">${BKEYS.filter(allowed).map(k => { const t = arRecsMes(ym, [k]).filter(arConta).reduce((a, r) => a + +r.valor, 0);
-      const tp = fech ? arPessoasMes(ym, [k]).length : sems.includes(alvo) ? arPessoas(alvo, [k]).length : 0, pp = fech ? arPendMes(ym, [k]).length : sems.includes(alvo) ? arPend(alvo, [k]).filter(c => c.status === 'ativo').length : 0, pc = tp ? Math.round((tp - pp) / tp * 100) : 100;
-      return `<button class="ar-bc ${AR.b === k ? 'on' : ''}" style="--c:${BASES[k].c}" data-act="ar-b" data-k="${k}"><span class="ar-ring" style="--p:${pc}"><b>${pc}%<small>lançado</small></b></span><span class="ar-bc-t"><span class="ar-bc-h">${emblem(k,14,4)}<b>${BASES[k].nome}</b></span><strong>${brl(t)}</strong><span class="ar-share"><i style="width:${total ? Math.round(t / total * 100) : 0}%"></i></span><em>${total ? Math.round(t / total * 100) : 0}% do total</em><small>${fech ? (pp ? `${pp} pendente(s) no fechamento` : `mês fechado · ${tp} funcionário(s)`) : sems.includes(alvo) ? (pp ? `${pp} sem lançamento na semana ${arLbl(alvo)}` : 'semana em dia') : ' '}</small></span></button>`; }).join('')}</div>` : ''}
   ${nParMes ? `<div class="ar-dia ${dd.dif.length || dd.falta.length ? '' : 'ok'}">${ic('notebook',16)}<div><b>Diário de bordo: ${nParMes} dupla(s) registrada(s) nas semanas deste mês</b><small>${dd.dif.length || dd.falta.length ? `${dd.dif.length ? `<b class="late">${dd.dif.length} lançamento(s) diferente(s) do diário</b> (marcados na tabela). ` : ''}${dd.falta.length ? `${dd.falta.length} pessoa(s) em dupla ainda sem lançamento.` : ''}` : `${ic('check',12)} Os lançamentos do mês batem com as duplas do diário.`}</small></div>${dd.dif.length || dd.falta.length ? `<button class="btn sm" data-act="ar-dia-mes">${ic('refresh',14)}Aplicar o diário no mês</button>` : ''}</div>` : ''}
   <div class="toolbar">
     <label class="search">${ic('search',16)}<input id="arq" placeholder="Buscar funcionário..." value="${esc(AR.q)}"></label>
     <select class="sel" id="arord" aria-label="Ordenar"><option value="total" ${AR.ord === 'total' ? 'selected' : ''}>Maior total</option><option value="media" ${AR.ord === 'media' ? 'selected' : ''}>Maior média</option><option value="nome" ${AR.ord === 'nome' ? 'selected' : ''}>Nome (A→Z)</option></select>
-    <div class="tb-right"><button class="btn" data-act="ar-xls">${ic('download',16)}<span class="hide-s">Exportar</span></button>${fech ? `<button class="btn pri" data-act="ar-lancar-mes" data-k="${ym}">${ic('cal',16)}Lançar mês fechado</button>` : `<button class="btn pri" data-act="ar-lancar">${ic('coin',16)}Lançar semana</button>`}</div>
   </div>
   <div class="card ar-card">${lista.length ? `<div class="ar-scroll"><table class="ar-tbl"><thead><tr><th class="ar-rk">#</th><th class="ar-who">Funcionário</th>${sems.map((s, i) => `<th class="ar-w ${s === alvo ? 'alvo' : ''}"><b>Semana ${i + 1}</b><small>${arLbl(s)}${arDias(s) < 7 ? ` · ${arDias(s)} dia${arDias(s) > 1 ? 's' : ''}` : ''}</small></th>`).join('')}<th class="ar-tot">Total do mês</th></tr></thead><tbody>
     ${lista.map(l => { const p = pos.get(String(l.c.id)); return `<tr class="${p != null && p < 3 ? 'top' : ''}"><td class="ar-rk">${p != null ? `<span class="ar-medal ${p < 3 ? 'm' + p : ''}">${p + 1}</span>` : '<span class="ar-medal z">–</span>'}</td><td class="ar-who"><div class="ar-p" data-act="c-open" data-id="${l.c.id}" role="button">${avc(l.c, 32)}<span><b>${esc(l.c.nome)}</b><small>${emblem(l.c.base,7,2)}${bName(l.c.base)}${posCom(l.c) ? ' · POS em dupla com ' + esc(firstName(posCom(l.c).nome)) : !l.c.pos ? ' · sem POS cadastrado' : ''}</small></span></div></td>
@@ -6805,8 +6827,8 @@ function pgArLancar(){
     <div class="ar-wk"><button class="icon-btn bord" data-act="ar-sem" data-k="-1" aria-label="Semana anterior" ${s <= ini || arAnt(s) < AR_INICIO ? 'disabled' : ''}>${ic('chevL',18)}</button>
       <div><b>${s === arFim(s) ? 'Dia ' + fmtD(s) : `Semana de ${fmtD(s)} a ${fmtD(arFim(s))}`}</b><small>${s === arAlvo() ? 'Última semana encerrada — é a que deve ser lançada agora' : s === arAtual() ? 'Semana atual (ainda em andamento)' : fut ? 'Semana futura' : 'Semana anterior'}${arDias(s) < 7 ? ` · semana cortada pelo fechamento de ${cap(parseISO(s).toLocaleDateString('pt-BR',{month:'long'}))} (${arDias(s)} dia${arDias(s) > 1 ? 's' : ''})` : ''}</small></div>
       <button class="icon-btn bord" data-act="ar-sem" data-k="1" aria-label="Próxima semana" ${arMesDe(arProx(s)) !== ymA ? 'disabled' : ''}>${ic('chevR',18)}</button></div>
-    <p class="ar-lw-n">${ic('info',13)}Por semana só no mês vigente (${arMesNome(ymA)}). Meses que já fecharam são lançados na aba <button class="lnk" data-act="ar-tab" data-k="mes">Mês fechado</button>.</p>
-    <div class="ar-chips">${sems.map(x => { const pp = arPend(x, bases).filter(c => c.status === 'ativo').length; return `<button class="${x === s ? 'on' : ''}" data-act="ar-sem-go" data-k="${x}">${arLbl(x)}${x <= arAlvo() ? (pp ? `<em>${pp}</em>` : `<i>${ic('check',11)}</i>`) : ''}</button>`; }).join('')}</div>
+    <p class="ar-lw-n">${ic('info',13)}Por semana só no mês vigente (${arMesNome(ymA)}). Para um mês que já fechou, abra o mês no resumo e use <b>Lançar mês</b>.</p>
+    <div class="ar-chips">${sems.map(x => { const pp = arPend(x, bases).filter(c => c.status === 'ativo').length; return `<button class="${x === s ? 'on' : ''}" data-act="ar-sem-go" data-k="${x}">${arLbl(x)}${x === arAlvo() && pp ? `<em>${pp}</em>` : x <= arAlvo() && !pp ? `<i>${ic('check',11)}</i>` : ''}</button>`; }).join('')}</div>
   </div>
   ${!S.base && BKEYS.filter(allowed).length > 1 ? `<div class="chips ar-bsel"><button class="fchip ${!AR.b ? 'on' : ''}" data-act="ar-b" data-k="">Todas</button>${BKEYS.filter(allowed).map(k => `<button class="fchip ${AR.b === k ? 'on' : ''}" style="--c:${BASES[k].c}" data-act="ar-b" data-k="${k}"><i class="d"></i>${BASES[k].nome}<b>${arPend(s, [k]).filter(c => c.status === 'ativo').length || ''}</b></button>`).join('')}</div>` : ''}
   ${ARL.diario.size ? `<div class="ar-dia">${ic('notebook',16)}<div><b>Duplas do diário de bordo nesta semana: ${nPar} dupla(s)</b><small>${nDup} pessoa(s) acompanhando outra ficam como "Em dupla" (não entram na soma). Quem fica com a POS: o que tem POS no cadastro; se os dois têm, o 1º escolhido na dupla do diário. Você pode ajustar cada linha.${difs ? ` <b class="late">${difs} linha(s) diferente(s) do diário.</b>` : ''}</small></div><button class="btn sm" data-act="ar-dia-all">${ic('refresh',14)}Aplicar o diário em todos</button></div>`
@@ -6814,11 +6836,15 @@ function pgArLancar(){
   <div class="card">${pessoas.length ? `<div class="ar-ll">${ordem.map(c => arLinha(c)).join('')}</div>` : empty('users','Nenhum funcionário ativo','Não há colaboradores ativos nas bases escolhidas.')}</div>
   <div class="ar-foot" id="arfoot"></div>`;
   arFoot();
-  $$('.ar-in').forEach(i => { i.oninput = () => { const d = ARL.d[i.dataset.id]; d.valor = i.value; d.sug = false; arMark(i.dataset.id); arFoot(); };
+  arBindLinha();
+}
+function arBindLinha(cid){
+  const sc = cid ? `#arl-${CSS.escape(String(cid))} ` : '';
+  $$(sc + '.ar-in').forEach(i => { i.oninput = () => { const d = ARL.d[i.dataset.id]; d.valor = i.value; d.sug = false; arMark(i.dataset.id); arFoot(); };
     i.onblur = () => { const v = parseBRL(i.value); if (v != null && !isNaN(v)){ i.value = brlIn(v); ARL.d[i.dataset.id].valor = i.value; } };
     i.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); const all = $$('.ar-in:not([disabled])'); const k = all.indexOf(i); (all[k + 1] || $('[data-act=ar-salvar]'))?.focus(); } }; });
-  $$('.ar-dsel').forEach(x => x.onchange = () => { ARL.d[x.dataset.id].dupla_com = x.value; arMark(x.dataset.id); });
-  $$('.ar-obs').forEach(x => x.oninput = () => { ARL.d[x.dataset.id].obs = x.value; arMark(x.dataset.id); });
+  $$(sc + '.ar-dsel').forEach(x => x.onchange = () => { ARL.d[x.dataset.id].dupla_com = x.value; arMark(x.dataset.id); });
+  $$(sc + '.ar-obs').forEach(x => x.oninput = () => { ARL.d[x.dataset.id].obs = x.value; arMark(x.dataset.id); });
 }
 function arLinha(c){
   const d = ARL.d[c.id], r = arRec(c.id, ARL.s), aus = ausenteEm(c.id, ARL.s) || ausenteEm(c.id, arFim(ARL.s));
@@ -6857,15 +6883,26 @@ async function arSalvar(){
   }
   if (bad.length) return toast(`Valor inválido para ${bad.slice(0,3).map(firstName).join(', ')}. Use só números, ex: 1.250,50`, 'err');
   if (!rows.length) return toast('Nada novo para salvar.');
-  const btn = $('[data-act=ar-salvar]'); if (btn){ btn.disabled = true; btn.textContent = 'Salvando...'; }
+  if (TEST) arTestLog(rows);
+  toast(`${rows.length} lançamento(s) salvo(s) — semana ${arLbl(s)}.`); ARL = null;
+  await arGrava(rows.filter(x => !x.r).map(x => ({...x.row, lancado_por:S.profile.id, lancado_por_nome:S.profile.nome})), rows.filter(x => x.r).map(x => ({r:x.r, row:{...x.row, lancado_por_nome:S.profile.nome}})));
+}
+// v2.33: aplica na tela na hora; grava em segundo plano; se der erro, desfaz e avisa
+async function arGrava(novos, alts){
+  const tmpIds = new Set(), backup = alts.map(x => ({r:x.r, old:{...x.r}}));
+  const tmp = novos.map(row => { const id = 'tmp-' + uid(); tmpIds.add(id); return {...row, id, created_at:nowISO()}; });
+  S.arr = [...(S.arr || []), ...tmp]; alts.forEach(x => Object.assign(x.r, x.row));
+  const redraw = () => { if (S.page === 'arrecadacao' && !$('#ov')){ const y = window.scrollY; render(); window.scrollTo(0, y); } };
+  redraw();
   try {
-    const novos = rows.filter(x => !x.r), alts = rows.filter(x => x.r);
-    if (novos.length) await DB.insertMany('arrecadacoes', novos.map(x => ({...x.row, lancado_por:S.profile.id, lancado_por_nome:S.profile.nome})));
-    await Promise.all(alts.map(x => DB.update('arrecadacoes', x.r.id, {...x.row, lancado_por_nome:S.profile.nome})));
-    if (TEST) arTestLog(rows);
-    toast(`${rows.length} lançamento(s) salvo(s) — semana ${arLbl(s)}.`);
-    ARL = null; await loadAll(); render();
-  } catch(e){ err(e); arFoot(); }
+    const [ins] = await Promise.all([novos.length ? DB.insertMany('arrecadacoes', novos) : [], ...alts.map(x => DB.update('arrecadacoes', x.r.id, x.row))]);
+    S.arr = S.arr.filter(r => !tmpIds.has(r.id)).concat(ins || []);
+    DIRTY.delete('arrecadacoes'); SELF_AT.arrecadacoes = SELF_AT.arrecadacao_log = Date.now(); S.sig = dataSig();
+    if (tmp.length && !document.activeElement?.matches?.('input,textarea,select')) redraw();
+  } catch(e){
+    S.arr = S.arr.filter(r => !tmpIds.has(r.id)); backup.forEach(b => { Object.keys(b.r).forEach(k => delete b.r[k]); Object.assign(b.r, b.old); });
+    err(e); toast('Não foi possível salvar — os valores voltaram ao que eram.', 'err'); await loadAll(); redraw();
+  }
 }
 function arTestLog(rows, del){
   const d = Store.load(); d.arrecadacao_log = d.arrecadacao_log || [];
@@ -6879,7 +6916,7 @@ let ARM = null;   // {ym, d:{cid:{tipo:'mes'|'sem'|'ok', valor, vals:{s:valor}, 
 function pgArMes(){
   const meses = arMesesFech(), bases = arBases();
   if (!meses.length) { $('#page').innerHTML = `${arTabs()}<div class="card">${empty('cal','Nenhum mês fechado ainda','O controle começou em ' + arMesNome(AR_INICIO.slice(0,7), 1) + '. Quando o mês fechar, ele aparece aqui.')}</div>`; return; }
-  if (!AR.mf || !meses.includes(AR.mf)) AR.mf = [...meses].reverse().find(ym => arPendMes(ym, bases).length) || meses[meses.length - 1];
+  if (!AR.mf || !meses.includes(AR.mf)) AR.mf = meses[meses.length - 1];
   const ym = AR.mf, sems = arSemanas(ym), pessoas = arPessoasMes(ym, bases);
   if (!ARM || ARM.ym !== ym){ ARM = {ym, d:{}}; pessoas.forEach(c => { const m = arRecM(c.id, ym), tem = arTemSem(c.id, ym), sit0 = c.pos_com ? 'dupla' : c.pos ? 'normal' : 'sem_pos';
     ARM.d[c.id] = m ? {tipo:'mes', valor:brlIn(m.valor), situacao:m.situacao, obs:m.obs || '', salvo:true}
@@ -6891,9 +6928,9 @@ function pgArMes(){
   $('#page').innerHTML = `${arTabs()}
   <div class="card ar-lw">
     <div class="ar-wk"><div><b>${arMesNome(ym, 1)} · mês fechado</b><small>Fechou em ${fmtD(arFim(sems[sems.length - 1]))}. Por semana só se lança no mês vigente.</small></div></div>
-    <div class="ar-chips">${meses.map(x => { const pp = arPendMes(x, bases).length; return `<button class="${x === ym ? 'on' : ''}" data-act="ar-mf" data-k="${x}">${arMesNome(x, 1)}${pp ? `<em>${pp}</em>` : `<i>${ic('check',11)}</i>`}</button>`; }).join('')}</div>
+    <div class="ar-chips">${meses.map(x => `<button class="${x === ym ? 'on' : ''}" data-act="ar-mf" data-k="${x}">${arMesNome(x, 1)}</button>`).join('')}</div>
   </div>
-  ${!S.base && BKEYS.filter(allowed).length > 1 ? `<div class="chips ar-bsel"><button class="fchip ${!AR.b ? 'on' : ''}" data-act="ar-b" data-k="">Todas</button>${BKEYS.filter(allowed).map(k => `<button class="fchip ${AR.b === k ? 'on' : ''}" style="--c:${BASES[k].c}" data-act="ar-b" data-k="${k}"><i class="d"></i>${BASES[k].nome}<b>${arPendMes(ym, [k]).length || ''}</b></button>`).join('')}</div>` : ''}
+  ${!S.base && BKEYS.filter(allowed).length > 1 ? `<div class="chips ar-bsel"><button class="fchip ${!AR.b ? 'on' : ''}" data-act="ar-b" data-k="">Todas</button>${BKEYS.filter(allowed).map(k => `<button class="fchip ${AR.b === k ? 'on' : ''}" style="--c:${BASES[k].c}" data-act="ar-b" data-k="${k}"><i class="d"></i>${BASES[k].nome}</button>`).join('')}</div>` : ''}
   <div class="ar-dia">${ic('cal',16)}<div><b>Como fechar ${arMesNome(ym)}</b><small><b>${nMes}</b> funcionário(s) sem nenhuma semana lançada: informe o <b>total do mês inteiro</b> de uma vez. ${nSem ? `<b>${nSem}</b> já lançado(s) por semana: complete só as semanas que faltaram.` : ''} "Em dupla" e "Sem POS" continuam fora da soma.</small></div></div>
   <div class="card">${pessoas.length ? `<div class="ar-ll">${ordem.map(c => arLinhaM(c)).join('')}</div>` : empty('users','Ninguém neste mês','Não há colaboradores nas bases escolhidas.')}</div>
   <div class="ar-foot" id="arfoot"></div>`;
@@ -6937,14 +6974,9 @@ async function arMesSalvar(){
   if (!ARM) return; const {out, bad} = arMesRows();
   if (bad.length) return toast(`Valor inválido para ${bad.slice(0,3).map(firstName).join(', ')}. Use só números, ex: 1.250,50`, 'err');
   if (!out.length) return toast('Nada novo para salvar.');
-  const btn = $('[data-act=ar-msalvar]'); if (btn){ btn.disabled = true; btn.textContent = 'Salvando...'; }
-  try {
-    const novos = out.filter(x => !x.r), alts = out.filter(x => x.r);
-    if (novos.length) await DB.insertMany('arrecadacoes', novos.map(x => ({...x.row, lancado_por:S.profile.id, lancado_por_nome:S.profile.nome})));
-    await Promise.all(alts.map(x => DB.update('arrecadacoes', x.r.id, {...x.row, lancado_por_nome:S.profile.nome})));
-    if (TEST) arTestLog(out);
-    toast(`${out.length} lançamento(s) salvo(s) — ${arMesNome(ARM.ym, 1)}.`); ARM = null; await loadAll(); render();
-  } catch(e){ err(e); arFootM(); }
+  if (TEST) arTestLog(out);
+  toast(`${out.length} lançamento(s) salvo(s) — ${arMesNome(ARM.ym, 1)}.`); ARM = null;
+  await arGrava(out.filter(x => !x.r).map(x => ({...x.row, lancado_por:S.profile.id, lancado_por_nome:S.profile.nome})), out.filter(x => x.r).map(x => ({r:x.r, row:{...x.row, lancado_por_nome:S.profile.nome}})));
 }
 
 /* ----- Editar uma semana de um funcionário ----- */
@@ -6976,11 +7008,9 @@ async function arEdSave(cid, s, m){
   if (isNaN(v)) return toast('Valor inválido. Use só números, ex: 1.250,50', 'err');
   const row = {colaborador_id:c.id, base:c.base, semana:s, valor:v || 0, situacao:sit, dupla_com:f.dupla_com || null, obs:f.obs || '', updated_at:nowISO()};
   if (m) row.mensal = true;
-  try {
-    if (r) await DB.update('arrecadacoes', r.id, {...row, lancado_por_nome:S.profile.nome}); else await DB.insert('arrecadacoes', {...row, lancado_por:S.profile.id, lancado_por_nome:S.profile.nome});
-    if (TEST) arTestLog([{c, r, row}]);
-    closeModal(); toast(`${firstName(c.nome)}: ${sit === 'normal' ? brl(v) : AR_SIT[sit].label} ${m ? 'no mês completo de ' + arMesNome(arMesDe(s)) : 'na semana ' + arLbl(s)}.`); ARL = null; await loadAll(); render();
-  } catch(e){ err(e); }
+  if (TEST) arTestLog([{c, r, row}]);
+  closeModal(); toast(`${firstName(c.nome)}: ${sit === 'normal' ? brl(v) : AR_SIT[sit].label} ${m ? 'no mês completo de ' + arMesNome(arMesDe(s)) : 'na semana ' + arLbl(s)}.`); ARL = null;
+  await arGrava(r ? [] : [{...row, lancado_por:S.profile.id, lancado_por_nome:S.profile.nome}], r ? [{r, row:{...row, lancado_por_nome:S.profile.nome}}] : []);
 }
 async function arDel(id){
   const r = (S.arr || []).find(x => sameId(x.id, id)); if (!r) return; const c = C(r.colaborador_id) || CX(r.colaborador_id);
@@ -7686,6 +7716,7 @@ const ACT = {
   'ar-b': a => { AR.b = AR.b === a.dataset.k ? '' : a.dataset.k; ARL = null; ARM = null; pgArrec(); },
   'ar-sem': a => { const s0 = AR.sem || arAtual(), n = +a.dataset.k < 0 ? arAnt(s0) : arProx(s0); if (arMesDe(n) !== arYM() || n < AR_INICIO) return; AR.sem = n; ARL = null; pgArLancar(); },
   'ar-lancar-mes': a => { AR.tab = 'mes'; AR.mf = a?.dataset?.k || null; ARM = null; S.page === 'arrecadacao' ? pgArrec() : go('arrecadacao'); window.scrollTo(0, 0); },
+  'ar-mes-hoje': () => { AR.mes = arYM(); ARL = null; pgArrec(); },
   'ar-mf': a => { AR.mf = a.dataset.k; ARM = null; pgArMes(); },
   'ar-msit': a => { const d = ARM?.d[a.dataset.id]; if (!d) return; d.situacao = d.situacao === a.dataset.k ? 'normal' : a.dataset.k; d.salvo = false; const y = window.scrollY; pgArMes(); window.scrollTo(0, y); },
   'ar-msalvar': () => arMesSalvar(),
@@ -7695,7 +7726,7 @@ const ACT = {
     const y = window.scrollY; pgArLancar(); window.scrollTo(0, y); toast(n ? `${n} linha(s) ajustada(s) pelo diário. Confira e salve.` : 'Tudo já está igual ao diário.'); },
   'ar-dia-1': a => { const d = ARL?.d[a.dataset.id]; if (!d) return; arAplicaDiario(a.dataset.id, d); d.salvo = false; const y = window.scrollY; pgArLancar(); window.scrollTo(0, y); },
   'ar-sit': a => { const d = ARL?.d[a.dataset.id]; if (!d) return; d.situacao = d.situacao === a.dataset.k ? 'normal' : a.dataset.k; d.sug = false; d.sugD = false; d.salvo = false;
-    const c = C(a.dataset.id), row = $('#arl-' + a.dataset.id); if (c && row){ const y = window.scrollY; pgArLancar(); window.scrollTo(0, y); } },
+    const c = C(a.dataset.id), row = $('#arl-' + a.dataset.id); if (c && row){ row.outerHTML = arLinha(c); arBindLinha(a.dataset.id); arFoot(); } },
   'ar-vobs': a => { const d = ARL?.d[a.dataset.id]; if (!d) return; d.vObs = !d.vObs || !!d.obs; const y = window.scrollY; pgArLancar(); window.scrollTo(0, y); $(`.ar-obs[data-id="${a.dataset.id}"]`)?.focus(); },
   'ar-salvar': () => arSalvar(), 'ar-edit': a => arEdit(a.dataset.id, a.dataset.k, a.dataset.m === '1'), 'ar-ed-save': a => arEdSave(a.dataset.id, a.dataset.k, a.dataset.m === '1'), 'ar-del': a => arDel(a.dataset.id), 'ar-xls': () => arXls(),
   'ep-v': a => { EP.v = a.dataset.k; EP.lim = 0; pgEpis(); }, 'ep-new': a => epForm(a?.dataset?.id), 'ep-edit': a => epForm(null, a.dataset.id), 'ep-save': () => epSave(), 'ep-del': a => epDel(a.dataset.id),
