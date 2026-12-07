@@ -1713,6 +1713,23 @@ button,a,[data-act],[data-nav],label,select,input{touch-action:manipulation}
   .ar-chart .ar-bars{min-height:110px}
 }
 @media (max-width:600px){ .ar-bases{grid-template-columns:1fr!important}.ar-bar em{font-size:9px;writing-mode:vertical-rl;transform:rotate(180deg)}.ar-chart{padding:12px 10px}.ar-bars{gap:6px}.ar-hs small{font-size:10px} .ar-kpis2{grid-template-columns:1fr;gap:8px}.ar-k{padding:12px;gap:8px}.ar-k-i{display:none}.ar-k b{font-size:18px}.ar-ring{width:46px;height:46px}.ar-ring b{width:34px;height:34px;font-size:10.5px}.ar-bc{gap:10px} }
+/* v2.34: botões de lançar e campo de dinheiro */
+.ar-cta{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 18px 0 6px;border:0;border-radius:14px;background:#0b6b4b;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -8px #0b6b4bb3;transition:transform .12s,box-shadow .12s,background .12s}
+.ar-cta:hover{background:#095c40;box-shadow:0 10px 22px -8px #0b6b4bcc;transform:translateY(-1px)}.ar-cta:active{transform:translateY(0)}
+.ar-cta:focus-visible{outline:3px solid #7be0b4;outline-offset:2px}
+.ar-cta-i{width:34px;height:34px;border-radius:10px;background:#ffffff26;display:grid;place-items:center}
+.ar-cta em{font-style:normal;background:#f59e0b;color:#1a1204;border-radius:20px;padding:1px 8px;font-size:12px;font-weight:800}
+.ar-passo .ar-cta{background:#d97706;box-shadow:0 8px 18px -8px #d97706b3}.ar-passo .ar-cta:hover{background:#b45309}
+.ar-pend{color:#0b6b4b!important;border:1.5px dashed #86d3b0!important;background:#f0fbf6!important;font-weight:700!important;border-radius:20px!important;padding:5px 10px!important;transition:background .12s,border-color .12s}
+.ar-pend:hover{background:#dff5ea!important;border-style:solid!important}
+.ar-pend.dup{color:#0f766e!important;border-color:#5eead4!important;background:#f0fdfa!important}
+.ar-money input{text-align:right;font-family:'Space Grotesk',Poppins,sans-serif;font-size:16px;letter-spacing:.01em}
+.ar-money input,.ar-money input:focus{border:0!important;box-shadow:none!important;background:none!important;padding-left:0!important;padding-right:0!important}
+.ar-money input::placeholder{color:#a8b3ae;font-weight:500}
+.ar-money:has(input:not(:placeholder-shown)){border-color:#86d3b0;background:#f7fdfa}
+.ar-foot .btn.pri{background:#10b981;border-color:#10b981;height:44px;padding:0 18px;border-radius:12px;font-weight:700}
+.ar-foot .btn.pri:hover:not(:disabled){background:#059669}
+@media (max-width:600px){ .ar-head-b{width:100%}.ar-head-b .ar-cta{flex:1;justify-content:center} }
 /* v2.33: resumo único */
 .ar-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .ar-mes2{display:flex;align-items:center;gap:10px}.ar-mes2>div{min-width:150px;text-align:center}
@@ -2006,7 +2023,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.33';
+const APP_VERSION = '2.34';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -6624,7 +6641,11 @@ const AR = {mes:null, tab:'', q:'', ord:'total', sem:null, b:'', lq:'', lb:'', l
 const brl = v => (+v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const brlC = v => { const n = +v || 0; return n >= 1e6 ? 'R$ ' + (n / 1e6).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' mi' : n >= 1e4 ? 'R$ ' + (n / 1e3).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' mil' : brl(n); };
 const parseBRL = s => { s = String(s ?? '').replace(/[R$\s]/g, ''); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); const n = Number(s); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN; };
-const brlIn = v => v == null || v === '' ? '' : (+v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+const brlIn = v => v == null || v === '' ? '' : 'R$ ' + (+v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+// v2.34: campo de dinheiro com máscara — digita só números e já aparece "R$ 1.234,56" (os 2 últimos dígitos são os centavos)
+document.addEventListener('input', e => { const i = e.target; if (!i.matches || !i.matches('.ar-money input')) return;
+  const dg = i.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
+  i.value = dg ? brlIn(+dg / 100) : ''; try { i.setSelectionRange(i.value.length, i.value.length); } catch(x){} }, true);
 // Fechamento mensal: a semana (segunda a domingo) é cortada na virada do mês.
 // Ex.: 28/09 a 04/10 vira 28/09–30/09 (setembro) e 01/10–04/10 (outubro). Cada período é identificado pelo 1º dia dele.
 const arSeg = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
@@ -6726,7 +6747,7 @@ function pgArrec(){
   AR_MX = Math.max(1, ...recs.filter(r => !r.mensal && arConta(r)).map(r => +r.valor));
   const vig = ym === arYM(), alvoAqui = vig && sems.includes(alvo) && alvo >= AR_INICIO;
   const passo = !alvoAqui ? '' : pendAlvo.length
-    ? `<div class="ar-passo"><span class="ar-passo-i">${ic('coin',18)}</span><div><b>Semana de ${fmtD(alvo)} a ${fmtD(arFim(alvo))}</b><small>Faltam <b>${pendAlvo.length}</b> de ${totPessoasAlvo} funcionário(s) — lance os valores da semana que acabou.</small><span class="ar-passo-p"><i style="width:${totPessoasAlvo ? (totPessoasAlvo - pendAlvo.length) / totPessoasAlvo * 100 : 0}%"></i></span></div><button class="btn pri" data-act="ar-lancar" data-k="${alvo}">Lançar agora</button></div>`
+    ? `<div class="ar-passo"><span class="ar-passo-i">${ic('coin',18)}</span><div><b>Semana de ${fmtD(alvo)} a ${fmtD(arFim(alvo))}</b><small>Faltam <b>${pendAlvo.length}</b> de ${totPessoasAlvo} funcionário(s) — lance os valores da semana que acabou.</small><span class="ar-passo-p"><i style="width:${totPessoasAlvo ? (totPessoasAlvo - pendAlvo.length) / totPessoasAlvo * 100 : 0}%"></i></span></div><button class="ar-cta" data-act="ar-lancar" data-k="${alvo}"><span class="ar-cta-i">${ic('coin',16)}</span>Lançar agora</button></div>`
     : `<div class="ar-passo ok"><span class="ar-passo-i">${ic('check',18)}</span><div><b>Semana de ${fmtD(alvo)} a ${fmtD(arFim(alvo))} toda lançada</b><small>${totPessoasAlvo} funcionário(s). A próxima semana fecha em ${fmtD(arFim(hj))}.</small></div></div>`;
   $('#page').innerHTML = `
   <div class="ar-head">
@@ -6734,7 +6755,7 @@ function pgArrec(){
     <div class="ar-head-b">
       ${isAdmin() ? `<button class="btn ghost" data-act="ar-tab" data-k="log" title="Quem lançou e alterou cada valor">${ic('clock',16)}<span class="hide-s">Histórico</span></button>` : ''}
       <button class="btn" data-act="ar-xls">${ic('download',16)}<span class="hide-s">Exportar</span></button>
-      ${fech ? `<button class="btn pri" data-act="ar-lancar-mes" data-k="${ym}">${ic('cal',16)}Lançar mês</button>` : vig ? `<button class="btn pri" data-act="ar-lancar">${ic('coin',16)}Lançar semana</button>` : ''}
+      ${fech ? `<button class="ar-cta" data-act="ar-lancar-mes" data-k="${ym}"><span class="ar-cta-i">${ic('cal',16)}</span>Lançar mês</button>` : vig ? `<button class="ar-cta" data-act="ar-lancar"><span class="ar-cta-i">${ic('plus',16)}</span>Lançar semana${pendAlvo.length && alvoAqui ? `<em>${pendAlvo.length}</em>` : ''}</button>` : ''}
     </div>
   </div>
   ${passo}
@@ -6851,7 +6872,7 @@ function arLinha(c){
   const pool = S.colabs.filter(x => x.base === c.base && !sameId(x.id, c.id) && x.status !== 'desligado').sort((a,b) => a.nome.localeCompare(b.nome,'pt'));
   return `<div class="ar-l ${d.situacao}" id="arl-${c.id}">
     <div class="ar-l-p">${avc(c, 36)}<span><b>${esc(c.nome)}</b><small>${emblem(c.base,7,2)}${bName(c.base)}${c.pos ? ` · POS …${esc(String(c.pos).slice(-4))}` : posCom(c) ? ` · <b class="pos-dup">${ic('pair',10)}POS de ${esc(firstName(posCom(c).nome))}</b>` : ' · <em>sem POS cadastrado</em>'}${aus ? ` · <em>${esc(EV[aus.tipo]?.label || 'ausente')}</em>` : ''}</small></span></div>
-    <div class="ar-l-v"><label class="ar-money ${d.situacao !== 'normal' ? 'off' : ''}"><span>R$</span><input class="ar-in" data-id="${c.id}" inputmode="decimal" placeholder="0,00" value="${esc(d.valor)}" aria-label="Valor arrecadado por ${esc(c.nome)}"></label></div>
+    <div class="ar-l-v"><label class="ar-money ${d.situacao !== 'normal' ? 'off' : ''}"><input class="ar-in" data-id="${c.id}" inputmode="numeric" placeholder="R$ 0,00" value="${esc(d.valor)}" aria-label="Valor arrecadado por ${esc(c.nome)}"></label></div>
     <div class="ar-l-t"><button class="ar-tg dupla ${d.situacao === 'dupla' ? 'on' : ''}" data-act="ar-sit" data-id="${c.id}" data-k="dupla">${ic('pair',14)}Em dupla</button><button class="ar-tg sem_pos ${d.situacao === 'sem_pos' ? 'on' : ''}" data-act="ar-sit" data-id="${c.id}" data-k="sem_pos">${ic('pos',14)}Sem POS</button><button class="ar-tg obs ${d.obs || d.vObs ? 'on' : ''}" data-act="ar-vobs" data-id="${c.id}" title="Observação">${ic('msg',14)}<span class="hide-s">Obs.</span></button></div>
     <div class="ar-l-s"><span class="ar-st ${d.salvo ? 'ok' : ''}" id="ars-${c.id}">${d.salvo ? ic('check',12) + 'salvo' : d.sugD ? 'pelo diário' : d.sugP ? 'POS em dupla' : d.sug ? 'sem POS no cadastro' : 'pendente'}</span></div>
     ${(() => { const dr = ARL.diario?.get(String(c.id)); if (!dr) return ''; const sg = arSugDup(c.id), igual = (d.situacao === 'dupla') === (sg.situacao === 'dupla') && (d.situacao !== 'dupla' || !d.dupla_com || sameId(d.dupla_com, sg.dupla_com));
@@ -6948,11 +6969,11 @@ function arLinhaM(c){
   const st = `<div class="ar-l-s"><span class="ar-st ${d.salvo ? 'ok' : ''}" id="ars-${c.id}">${d.salvo ? ic('check',12) + 'salvo' : d.tipo === 'mes' ? 'mês completo' : 'faltam semanas'}</span></div>`;
   const off = d.situacao !== 'normal' ? 'off' : '';
   if (d.tipo === 'mes') return `<div class="ar-l ${d.situacao}"><div class="ar-l-p">${pInfo}</div>
-    <div class="ar-l-v"><label class="ar-money ${off}"><span>R$</span><input class="ar-min" data-id="${c.id}" inputmode="decimal" placeholder="total do mês" value="${esc(d.valor)}" aria-label="Total do mês de ${esc(c.nome)}"></label></div>${tg}${st}
+    <div class="ar-l-v"><label class="ar-money ${off}"><input class="ar-min" data-id="${c.id}" inputmode="numeric" placeholder="R$ 0,00 (total do mês)" value="${esc(d.valor)}" aria-label="Total do mês de ${esc(c.nome)}"></label></div>${tg}${st}
     ${arRecM(c.id, ym) ? `<button class="icon-btn ar-l-del" data-act="ar-del" data-id="${arRecM(c.id, ym).id}" title="Apagar lançamento">${ic('trash',15)}</button>` : ''}</div>`;
   const ja = sems.map(s => arRec(c.id, s)).filter(arConta).reduce((a, r) => a + +r.valor, 0);
   return `<div class="ar-l ${d.situacao}"><div class="ar-l-p">${pInfo}</div><div class="ar-l-v ar-l-sum"><b>${brl(ja)}</b><small>já lançado por semana</small></div>${tg}${st}
-    <div class="ar-l-x ar-msems">${Object.keys(d.vals).map(s => `<label class="ar-msem"><small>Semana ${sems.indexOf(s) + 1} · ${arLbl(s)}</small><span class="ar-money ${off}"><span>R$</span><input class="ar-min" data-id="${c.id}" data-k="${s}" inputmode="decimal" placeholder="0,00" value="${esc(d.vals[s])}"></span></label>`).join('')}</div></div>`;
+    <div class="ar-l-x ar-msems">${Object.keys(d.vals).map(s => `<label class="ar-msem"><small>Semana ${sems.indexOf(s) + 1} · ${arLbl(s)}</small><span class="ar-money ${off}"><input class="ar-min" data-id="${c.id}" data-k="${s}" inputmode="numeric" placeholder="R$ 0,00" value="${esc(d.vals[s])}"></span></label>`).join('')}</div></div>`;
 }
 function arMesRows(){
   const out = [], bad = [];
@@ -6992,7 +7013,7 @@ function arEdit(cid, s, m){
     ${m ? `<p class="f-hint">${ic('info',13)} Ninguém lançou semanas de ${esc(firstName(c.nome))} em ${arMesNome(ym)}. Informe o total arrecadado no mês inteiro.</p>` : ''}
     <form id="mf" class="form one" autocomplete="off">
       ${fld('Situação', rchips('situacao', AR_SIT, r?.situacao || (c.pos_com ? 'dupla' : c.pos ? 'normal' : 'sem_pos')), true, false, '"Em dupla" e "Sem POS" não entram na soma do funcionário.')}
-      ${fld(m ? 'Total arrecadado no mês' : 'Valor arrecadado', `<label class="ar-money big"><span>R$</span><input name="valor" id="arev" inputmode="decimal" placeholder="0,00" value="${r ? brlIn(r.valor) : ''}"></label>`, true)}
+      ${fld(m ? 'Total arrecadado no mês' : 'Valor arrecadado', `<label class="ar-money big"><input name="valor" id="arev" inputmode="numeric" placeholder="R$ 0,00" value="${r ? brlIn(r.valor) : ''}"></label>`, true)}
       ${fld('Em dupla com (opcional)', `<select name="dupla_com"><option value="">—</option>${opts(pool.map(x => [x.id, x.nome]), r?.dupla_com || c.pos_com || '')}</select>`, true)}
       ${fld('Observação', inp('obs', r?.obs || '', 'maxlength="140" placeholder="Opcional"'), true)}
     </form>
