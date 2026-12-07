@@ -1651,6 +1651,8 @@ button.po-tr:hover{background:var(--soft)}
 .ar-tot b{display:block;font-size:14px;color:#0b6b4b;font-variant-numeric:tabular-nums}
 .ar-card{border:1px solid #dde7e2;border-radius:16px}
 .ar-kpis .ek{border:1px solid #dde7e2}
+/* v2.32: sem atraso de toque */
+button,a,[data-act],[data-nav],label,select,input{touch-action:manipulation}
 /* v2.29: visual Esmeralda */
 .ar-alert{background:#fffaf0;border:1px solid #f5d9a8;color:#7a4b00;padding:10px 12px 10px 12px;gap:12px}
 .ar-alert-i{flex:none;width:34px;height:34px;border-radius:10px;background:#fdecc8;display:grid;place-items:center;color:#b45309}
@@ -1984,7 +1986,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.31';
+const APP_VERSION = '2.32';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -2383,6 +2385,22 @@ const Store = {
 };
 
 /* ========================= Camada de dados ========================= */
+// v2.32: depois de salvar, recarrega só as tabelas alteradas (e as que dependem delas), não o banco inteiro
+const DIRTY = new Set(), SELF_AT = {};
+const DEPS = {escalas:['escalas','eventos'], eventos:['eventos','anexos'], anexos:['anexos','eventos'], arrecadacoes:['arrecadacoes','arrecadacao_log'],
+  chamados:['chamados','mensagens'], mensagens:['mensagens','chamados'], colaboradores:['colaboradores','veiculos','veiculo_historico','eventos'],
+  veiculos:['veiculos','colaboradores','veiculo_historico','chamados'], veiculo_historico:['veiculo_historico','veiculos'],
+  entregas:['entregas','estoque_saldos','estoque_movs'], pedidos:['pedidos','estoque_itens','estoque_saldos','estoque_movs'],
+  estoque_itens:['estoque_itens','estoque_saldos','estoque_movs'], planner_tarefas:['planner_tarefas','planner_comentarios']};
+const touch = (...ts) => ts.forEach(t => (DEPS[t] || [t]).forEach(x => DIRTY.add(x)));
+const ESTQ = ['estoque_itens','estoque_saldos','estoque_movs','entregas','pedidos'];
+// Índices por id (evita varrer as listas inteiras a cada busca). Refeito sozinho quando a lista muda.
+const IDX = new WeakMap();
+const byId = (arr, id) => { if (!arr || id == null || id === '') return undefined; let m = IDX.get(arr);
+  if (!m || m.n !== arr.length){ m = new Map(); for (const x of arr) m.set(String(x.id), x); m.n = arr.length; IDX.set(arr, m); }
+  const x = m.get(String(id)); if (x && !sameId(x.id, id)){ IDX.delete(arr); return arr.find(y => sameId(y.id, id)); } return x; };
+const GRP = new WeakMap();
+const groupBy = (arr, key) => { let g = GRP.get(arr); if (!g || g.n !== arr.length || g.k !== key){ g = new Map(); g.n = arr.length; g.k = key; for (const x of arr){ const k = String(x[key]); (g.get(k) || g.set(k, []).get(k)).push(x); } GRP.set(arr, g); } return g; };
 const DB = {
   async list(t){
     if (TEST) return JSON.parse(JSON.stringify(Store.load()[t] || []));
@@ -2401,6 +2419,7 @@ const DB = {
   async insert(t, row){ return (await this.insertMany(t, [row]))[0]; },
   async insertMany(t, rows){
     if (!rows.length) return [];
+    touch(t);
     if (TEST){
       const d = Store.load(); d[t] = d[t] || [];
       const out = rows.map(row => { const r = {...row};
@@ -2411,14 +2430,17 @@ const DB = {
     const {data, error} = await sb.from(t).insert(rows).select(); if (error) throw error; return data;
   },
   async upsert(t, row, key){
+    touch(t);
     if (TEST){ const d = Store.load(); d[t] = d[t] || []; const r = d[t].find(x => x[key] === row[key]); if (r) Object.assign(r, row); else d[t].push({...row}); Store.save(); return; }
     const {error} = await sb.from(t).upsert(row, {onConflict:key}); if (error) throw error;
   },
   async update(t, id, patch){
+    touch(t);
     if (TEST){ const d = Store.load(); const r = d[t].find(x => sameId(x.id, id)); if (r) Object.assign(r, patch); Store.save(); return r; }
     const {error} = await sb.from(t).update(patch).eq('id', id); if (error) throw error;
   },
   async remove(t, id){
+    touch(t);
     if (TEST){
       const d = Store.load(); d[t] = d[t].filter(x => !sameId(x.id, id));
       if (t === 'veiculos'){
@@ -2462,10 +2484,10 @@ const isSolicitado = c => tipoOf(c) === 'pedido' && (sameId(c.destinatario_id, S
 const canHandle = c => tipoOf(c) === 'pedido' ? isSolicitado(c) : isAdmin();
 const canEditCh = c => c.status !== 'resolvido' && (isAdmin() || sameId(c.autor_id, S.profile.id));
 const inScope = b => S.base ? b === S.base : allowed(b);
-const P = id => S.profiles.find(x => sameId(x.id, id));
-const C = id => S.colabs.find(x => sameId(x.id, id));
-const V = id => S.veics.find(x => sameId(x.id, id));
-const CHM = id => S.chamados.find(x => sameId(x.id, id));
+const P = id => byId(S.profiles, id);
+const C = id => byId(S.colabs, id);
+const V = id => byId(S.veics, id);
+const CHM = id => byId(S.chamados, id);
 const condutorOf = vid => S.colabs.find(c => c.veiculo_id && sameId(c.veiculo_id, vid));
 const condutoresOf = vid => S.colabs.filter(c => c.veiculo_id && sameId(c.veiculo_id, vid)).sort((a,b) => a.nome.localeCompare(b.nome,'pt'));
 const condNomes = vid => { const l = condutoresOf(vid).map(c => firstName(c.nome)); return l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0] || ''; };
@@ -2494,6 +2516,10 @@ function applyTheme(){
 
 // only: Set com nomes de tabelas → recarrega só essas (usado pelo tempo real). Sem only → tudo.
 async function loadAll(only){
+  // Sem "only": se houve gravação desde a última carga, busca só o que mudou; 'all' força tudo.
+  if (only === 'all') only = undefined;
+  else if (S.lastLoad && DIRTY.size){ only = new Set([...(only || []), ...DIRTY]); }
+  const own = new Set(DIRTY); DIRTY.clear();
   const role0 = S.profile?.role, adm = S.profile ? isAdmin() : true;
   const idx = TABLES.map((t, i) => i).filter(i => !only || only.has(TABLES[i]));
   const res = await Promise.all(idx.map(i => { const t = TABLES[i];
@@ -2502,7 +2528,7 @@ async function loadAll(only){
   idx.forEach((i, k) => S[SKEYS[i]] = res[k]);
   if (!only || only.has('colaboradores')){
     try { S.colabsAll = TEST ? JSON.parse(JSON.stringify(Store.load().colaboradores)).map(({id,nome,base,cargo,status,foto}) => ({id,nome,base,cargo,status,foto})) : ((await sb.rpc('colaboradores_escala')).data || S.colabs); } catch(e){ S.colabsAll = S.colabs; } }
-  S.lastLoad = Date.now();
+  S.lastLoad = Date.now(); own.forEach(t => SELF_AT[t] = S.lastLoad);
   const me = S.profiles.find(p => sameId(p.id, S.profile?.id));
   if (me) S.profile = me;
   if (only && S.profile?.role !== role0) return loadAll();       // perfil mudou: recarrega tudo
@@ -3032,7 +3058,7 @@ async function saveColab(id){
   try {
     if (row.veiculo_id && !sameId(row.veiculo_id, id ? C(id)?.veiculo_id : '')){
       const modo = await veicModo(row.veiculo_id, id); if (!modo) return;
-      if (modo === 'transferir') for (const o of condutoresOf(row.veiculo_id).filter(x => !sameId(x.id, id))) await DB.update('colaboradores', o.id, {veiculo_id:null});
+      if (modo === 'transferir') await Promise.all(condutoresOf(row.veiculo_id).filter(x => !sameId(x.id, id)).map(o => DB.update('colaboradores', o.id, {veiculo_id:null})));
       if (modo === 'dupla' && !V(row.veiculo_id)?.dupla) await DB.update('veiculos', row.veiculo_id, {dupla:true});
     }
     if (id) await DB.update('colaboradores', id, row); else await DB.insert('colaboradores', row);
@@ -3170,8 +3196,8 @@ async function saveVeic(id){
     if (stChanged) await DB.insert('veiculo_historico', {veiculo_id:vid, status:row.status, obs: old ? 'Alterado no cadastro' : 'Veículo cadastrado', por_id:S.profile.id, por_nome:S.profile.nome});
     if ('condutor' in f){
       const want = [...new Set([f.condutor, row.dupla ? f.condutor2 : ''].filter(Boolean).map(String))];
-      for (const c of condutoresOf(vid)) if (!want.includes(String(c.id))) await DB.update('colaboradores', c.id, {veiculo_id:null});
-      for (const cid of want) if (!sameId(C(cid)?.veiculo_id, vid)) await DB.update('colaboradores', cid, {veiculo_id:vid});
+      await Promise.all(condutoresOf(vid).filter(c => !want.includes(String(c.id))).map(c => DB.update('colaboradores', c.id, {veiculo_id:null})));
+      await Promise.all(want.filter(cid => !sameId(C(cid)?.veiculo_id, vid)).map(cid => DB.update('colaboradores', cid, {veiculo_id:vid})));
     }
     closeModal(); toast(id ? 'Veículo atualizado.' : 'Veículo cadastrado.'); await reload();
   } catch(e){ err(e); }
@@ -4010,7 +4036,7 @@ async function zipQuinzena(key){
     const blob = await zip.generateAsync({type:'blob'});
     const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Atestados_${key.replace(/-(\d)$/, '_q$1')}.zip`; document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-    if (isAdmin()){ const n2 = nowISO(); for (const a of q.onServer) await DB.update('anexos', a.id, {baixado_em:n2}); }
+    if (isAdmin()){ const n2 = nowISO(); await Promise.all(q.onServer.map(a => DB.update('anexos', a.id, {baixado_em:n2}))); }
     toast(`ZIP com ${n} arquivo(s) baixado.`); await loadAll(); openAtestados();
   } catch(e){ err(e); if (btn){ btn.disabled = false; btn.textContent = 'Baixar ZIP'; } }
 }
@@ -4021,7 +4047,7 @@ async function cleanQuinzena(key){
     const paths = q.onServer.map(a => a.path);
     if (TEST) paths.forEach(p => delete FILES[p]);
     else { for (let i = 0; i < paths.length; i += 100){ const {error} = await sb.storage.from('atestados').remove(paths.slice(i, i+100)); if (error) throw error; } }
-    const n = nowISO(); for (const a of q.onServer) await DB.update('anexos', a.id, {removido_em:n});
+    const n = nowISO(); await Promise.all(q.onServer.map(a => DB.update('anexos', a.id, {removido_em:n})));
     toast(`${paths.length} arquivo(s) removido(s) do servidor.`); await loadAll(); openAtestados(); render();
   } catch(e){ err(e); }
 }
@@ -4064,7 +4090,9 @@ function subscribeRealtime(){
     if (p?.table && !TABLES.includes(p.table)) return;           // tabela que o painel não mostra
     (S.rtSet = S.rtSet || new Set()).add(p?.table || '*');
     clearTimeout(rtTimer);
-    rtTimer = setTimeout(() => { const st = S.rtSet; S.rtSet = null; refreshData(false, st.has('*') ? null : st); }, 900);
+    rtTimer = setTimeout(() => { const st = S.rtSet; S.rtSet = null;
+      if (!st.has('*')){ const ag = Date.now(); [...st].forEach(t => { if (ag - (SELF_AT[t] || 0) < 2500) st.delete(t); }); if (!st.size) return; }
+      refreshData(false, st.has('*') ? null : st); }, 900);
   }).subscribe(status => {
     if (status === 'SUBSCRIBED'){ rtTries = 0; setLive(true); }
     else if (['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
@@ -4095,7 +4123,7 @@ async function reconnect(silent){
     if (error || !data.session){ toast('Sua sessão expirou. Entre de novo.', 'err'); return logout(); }
     try { sb.realtime.setAuth(data.session.access_token); } catch(e){}
     rtTries = 0;
-    if (!silent){ await loadAll(); if (!$('#ov')){ const y = window.scrollY; render(); window.scrollTo(0, y); } } else await refreshData(true);
+    if (!silent){ await loadAll('all'); if (!$('#ov')){ const y = window.scrollY; render(); window.scrollTo(0, y); } } else await refreshData(true);
     subscribeRealtime();
     if (!silent) toast('Dados atualizados.');
   } catch(e){ setLive(false); if (!silent) err(e); }
@@ -4113,9 +4141,9 @@ window.addEventListener('offline', () => { if (S.profile) setLive(false); });
 /* ========================= ESCALAS E PLANTÕES ========================= */
 // Painel aberto a todos os líderes: todos veem as escalas de todas as bases.
 // Horas: turnos com mais de 6 h descontam 1 h de almoço.
-const CX = id => C(id) || S.colabsAll.find(c => sameId(c.id, id));
+const CX = id => C(id) || byId(S.colabsAll, id);
 const escalasV = () => S.escalas.filter(e => (!S.esc.b || e.base === S.esc.b) && (!S.base || e.base === S.base));
-const acaoOf = id => S.acoes.find(a => sameId(a.id, id));
+const acaoOf = id => byId(S.acoes, id);
 const tMin = t => { const [h,m] = String(t||'0:0').slice(0,5).split(':').map(Number); return (h||0)*60 + (m||0); };
 const durBruta = e => { if (!e.hora_inicio || !e.hora_fim) return 0; let d = tMin(e.hora_fim) - tMin(e.hora_inicio); if (d <= 0) d += 1440; return d / 60; };
 const ALMOCO_ACIMA = 6;
@@ -4128,14 +4156,14 @@ const almocoTag = e => durBruta(e) > ALMOCO_ACIMA ? '<span class="almoco">− 1 
 const cfgOf = base => S.cfgBases.find(c => c.base === base) || {base, folga_regra:'nenhuma'};
 const shiftDow = (ds, dow, dir) => { const d = parseISO(ds); do { d.setDate(d.getDate() + dir); } while (d.getDay() !== dow); return iso(d); };
 const folgaPadrao = (base, ds) => { const r = FOLGA_REGRAS[cfgOf(base).folga_regra]; return r && r.dow != null && ds ? shiftDow(ds, r.dow, r.dir) : ''; };
-const folgasDe = id => S.eventos.filter(ev => sameId(ev.escala_id, id));
+const folgasDe = id => (groupBy(S.eventos, 'escala_id').get(String(id)) || []).slice();
 const wdShort = ds => ds ? cap(parseISO(ds).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')) + ' ' + fmtD(ds).slice(0,5) : '';
 const hhmm = t => t ? String(t).slice(0,5) : '';
 const nextSat = () => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return iso(d); };
 const canEditEsc = e => isAdmin() || allowed(e.base) || sameId(e.responsavel_id, S.profile.id) || sameId(e.criado_por, S.profile.id);
 const escTitle = e => e.tipo === 'plantao' ? 'Plantão de sábado' : (acaoOf(e.acao_id)?.nome || 'Hora extra');
 const escColor = e => e.tipo === 'plantao' ? ESC_T.plantao.color : (acaoOf(e.acao_id)?.cor || ESC_T.hora_extra.color);
-const ausenteEm = (cid, ds) => S.eventos.find(e => sameId(e.colaborador_id, cid) && e.data_inicio <= ds && e.data_fim >= ds);
+const ausenteEm = (cid, ds) => (groupBy(S.eventos, 'colaborador_id').get(String(cid)) || []).find(e => e.data_inicio <= ds && e.data_fim >= ds);
 const monthRange = () => { const {y,m} = S.esc; return [iso(new Date(y,m,1)), iso(new Date(y,m+1,0))]; };
 const respList = () => S.profiles.filter(p => p.ativo && (p.role === 'admin' || isLid(p))).sort((a,b) => a.nome.localeCompare(b.nome,'pt'));
 // Plantão: a equipe ganha folga e NÃO conta hora extra; o responsável não ganha folga nem horas.
@@ -4402,21 +4430,20 @@ async function saveEsc(id){
   } catch(e){ err(e); }
 }
 // Mantém as folgas do calendário iguais ao plano do plantão (cria, muda a data ou remove)
-async function syncFolgas(e, plan){
+async function syncFolgas(e, plan, silencioso){
   let n = 0, falhas = 0;
   const evKey = ev => ev.profile_id ? 'p:' + ev.profile_id : String(ev.colaborador_id);
+  const tarefas = [];
   for (const ev of folgasDe(e.id)){
     const d = plan.get(evKey(ev));
-    try {
-      if (!d) await DB.remove('eventos', ev.id);
-      else { if (d !== ev.data_inicio) await DB.update('eventos', ev.id, {data_inicio:d, data_fim:d, observacao:`Folga do plantão de ${fmtD(e.data)}`}); n++; }
-    } catch(x){ falhas++; }
+    if (!d) tarefas.push(DB.remove('eventos', ev.id).catch(() => falhas++));
+    else { n++; if (d !== ev.data_inicio) tarefas.push(DB.update('eventos', ev.id, {data_inicio:d, data_fim:d, observacao:`Folga do plantão de ${fmtD(e.data)}`}).catch(() => { falhas++; n--; })); }
     plan.delete(evKey(ev));
   }
-  for (const [cid, d] of plan){
-    const who = String(cid).startsWith('p:') ? {profile_id:String(cid).slice(2), colaborador_id:null} : {colaborador_id:cid};
-    try { await DB.insert('eventos', {...who, tipo:'folga', data_inicio:d, data_fim:d, observacao:`Folga do plantão de ${fmtD(e.data)}`, criado_por:S.profile.id, criado_por_nome:S.profile.nome, escala_id:e.id}); n++; } catch(x){ falhas++; }
-  }
+  const novos = [...plan].map(([cid, d]) => ({...(String(cid).startsWith('p:') ? {profile_id:String(cid).slice(2), colaborador_id:null} : {colaborador_id:cid}), tipo:'folga', data_inicio:d, data_fim:d, observacao:`Folga do plantão de ${fmtD(e.data)}`, criado_por:S.profile.id, criado_por_nome:S.profile.nome, escala_id:e.id}));
+  if (novos.length) tarefas.push(DB.insertMany('eventos', novos).then(r => { n += r.length; }).catch(() => { falhas += novos.length; }));
+  await Promise.all(tarefas);
+  if (silencioso) return {n, falhas};
   if (falhas) toast(`${falhas} folga(s) não puderam ser alteradas — ajuste pelo calendário.`, 'err');
   return n;
 }
@@ -4425,7 +4452,11 @@ async function setEscStatus(id, st){
   if (st === 'cancelada' && !await confirmBox(`Marcar <b>${esc(escTitle(e))} de ${fmtD(e.data)}</b> como não realizado?${folgasDe(id).length ? '<br>As folgas lançadas por ele saem do calendário.' : ''}`, 'Confirmar')) return;
   if (st === 'cancelada' && folgasDe(id).length) await syncFolgas(e, new Map());
   if (st !== 'cancelada' && e.tipo === 'plantao' && !e.responsavel_id){ toast('Defina o responsável do plantão antes.','err'); return escForm(id); }
-  try { await DB.update('escalas', id, {status:st, updated_at:nowISO()}); toast(st === 'realizada' ? `${escTitle(e)} ${fmtD(e.data)} realizado — agora está na aba Realizados.` : st === 'cancelada' ? `${escTitle(e)} ${fmtD(e.data)} foi para Cancelados.` : `${escTitle(e)} ${fmtD(e.data)}: ${ESC_S[st].label.toLowerCase()}.`); await reload(); } catch(er){ err(er); }
+  const antes = e.status; e.status = st; e.updated_at = nowISO();
+  closeModal(); toast(st === 'realizada' ? `${escTitle(e)} ${fmtD(e.data)} realizado — agora está na aba Realizados.` : st === 'cancelada' ? `${escTitle(e)} ${fmtD(e.data)} foi para Cancelados.` : `${escTitle(e)} ${fmtD(e.data)}: ${ESC_S[st].label.toLowerCase()}.`);
+  if (S.page === 'escalas'){ const y = window.scrollY; pgEscalas(); window.scrollTo(0, y); }
+  try { await DB.update('escalas', id, {status:st, updated_at:nowISO()}); await loadAll(); if (!$('#ov')){ const y = window.scrollY; render(); window.scrollTo(0, y); } }
+  catch(x){ e.status = antes; err(x); render(); }
 }
 function dupEsc(id){
   const e = S.escalas.find(x => sameId(x.id, id)); if (!e) return;
@@ -4565,6 +4596,7 @@ const quinzenaAtual = () => qKey(new Date());
 const revFeita = (tipo, base, q = quinzenaAtual()) => S.revisoes.find(r => r.tipo === tipo && r.base === base && r.quinzena === q);
 
 async function estRpc(fn, args){
+  touch(...ESTQ);
   if (!TEST){ const {data, error} = await sb.rpc(fn, args); if (error) throw error; return data; }
   const d = Store.load(); d.estoque_saldos = d.estoque_saldos || []; d.estoque_movs = d.estoque_movs || [];
   const getS = (item, base) => { let s = d.estoque_saldos.find(x => x.item_id === item && x.base === base);
@@ -5220,7 +5252,7 @@ function plUndo(msg, fn){
 }
 async function plLateToday(){
   const l = S.pt.filter(t => plVe(t) && plMeu(t) && plLate(t)); if (!l.length) return;
-  for (const t of l) await plPatch(t.id, {data:plToday()});
+  await Promise.all(l.map(t => plPatch(t.id, {data:plToday()})));
   toast(`${l.length} tarefa(s) passada(s) para hoje.`);
 }
 
@@ -5465,7 +5497,7 @@ async function fotoSalvar(cid, file){
       const d = Store.load(), x = d.colaboradores.find(k => sameId(k.id, cid)); if (x){ x.foto = path; Store.save(); }
     } else {
       const {error} = await sb.storage.from('fotos').upload(path, blob, {contentType:'image/jpeg', upsert:true}); if (error) throw error;
-      const r = await sb.rpc('colaborador_foto', {cid, caminho:path}); if (r.error){ await sb.storage.from('fotos').remove([path]); throw r.error; }
+      touch('colaboradores'); const r = await sb.rpc('colaborador_foto', {cid, caminho:path}); if (r.error){ await sb.storage.from('fotos').remove([path]); throw r.error; }
       if (antiga) sb.storage.from('fotos').remove([antiga]).catch(() => {});
     }
     FOTO_URL.delete(path); c.foto = path; const ca = S.colabsAll.find(k => sameId(k.id, cid)); if (ca) ca.foto = path;
@@ -5477,7 +5509,7 @@ async function fotoRemover(cid){
   const c = C(cid); if (!c?.foto || !await confirmBox(`Remover a foto de <b>${esc(c.nome)}</b>?`, 'Remover')) return;
   try {
     if (TEST){ fotoTestSet(c.foto, null); const d = Store.load(), x = d.colaboradores.find(k => sameId(k.id, cid)); if (x){ x.foto = null; Store.save(); } }
-    else { const r = await sb.rpc('colaborador_foto', {cid, caminho:''}); if (r.error) throw r.error; sb.storage.from('fotos').remove([c.foto]).catch(() => {}); }
+    else { touch('colaboradores'); const r = await sb.rpc('colaborador_foto', {cid, caminho:''}); if (r.error) throw r.error; sb.storage.from('fotos').remove([c.foto]).catch(() => {}); }
     c.foto = null; const ca = S.colabsAll.find(k => sameId(k.id, cid)); if (ca) ca.foto = null;
     S.sig = dataSig(); toast('Foto removida.'); render(); openColab(cid);
   } catch(e){ err(e); }
@@ -5584,7 +5616,7 @@ function viDia(ds){
 }
 async function viLimpar(ds){
   const l = viDoDia(plMe(), ds); if (!l.length || !await confirmBox(`Apagar a programação de <b>${plDia(ds, true).toLowerCase()}</b>? As tarefas continuam no planner.`, 'Apagar')) return;
-  try { for (const v of l){ await DB.remove('visitas', v.id); } S.visitas = S.visitas.filter(v => !l.includes(v)); S.sig = dataSig(); closeModal(); toast('Programação apagada.'); pgPlanner(); } catch(e){ err(e); }
+  try { await Promise.all(l.map(v => DB.remove('visitas', v.id))); S.visitas = S.visitas.filter(v => !l.includes(v)); S.sig = dataSig(); closeModal(); toast('Programação apagada.'); pgPlanner(); } catch(e){ err(e); }
 }
 
 
@@ -6522,7 +6554,7 @@ async function pedOk(id){
       if (!it){ it = await DB.insert('estoque_itens', {nome:p.produto, unidade:p.unidade, categoria:'Outros', minimo_padrao:0, ativo:true, criado_por:S.profile.id, criado_por_nome:S.profile.nome}); }
       await estRpc('estoque_movimentar', {p_item:it.id, p_base:p.base, p_tipo:'entrada', p_qtd:q, p_motivo:`Pedido #${p.numero}${p.comprador ? ' — ' + p.comprador : ''}`, p_destino:null});
       await DB.update('pedidos', id, {status:'concluido', item_id:it.id, qtd_recebida:q, concluido_em:nowISO(), concluido_por:S.profile.nome, updated_at:nowISO()});
-    } else { const {error} = await sb.rpc('pedido_concluir', {pid:id, qtd:q}); if (error) throw error; }
+    } else { touch(...ESTQ); const {error} = await sb.rpc('pedido_concluir', {pid:id, qtd:q}); if (error) throw error; }
     closeModal(); toast(`Pedido #${p.numero} concluído: ${fmtQ(q, p.unidade)} entraram no estoque de ${bName(p.base)}.`);
     await loadAll(); render();
   } catch(e){ err(e); }
@@ -6643,7 +6675,7 @@ async function arAplicaMes(){
   if (!dif.length && !falta.length) return toast('Os lançamentos do mês já batem com o diário.');
   if (!await confirmBox(`Aplicar as duplas do diário de bordo em <b>${cap(new Date(+AR.mes.slice(0,4), +AR.mes.slice(5) - 1, 1).toLocaleDateString('pt-BR',{month:'long'}))}</b>?<br>${dif.length ? `${dif.length} lançamento(s) muda(m) de situação (o valor digitado é mantido).<br>` : ''}${falta.length ? `${falta.length} pessoa(s) em dupla sem lançamento ficam registradas como "Em dupla".` : ''}`, 'Aplicar')) return;
   try {
-    for (const x of dif) await DB.update('arrecadacoes', x.r.id, {situacao:x.sg.situacao, dupla_com:x.sg.situacao === 'dupla' ? x.sg.dupla_com : null, updated_at:nowISO(), lancado_por_nome:S.profile.nome});
+    await Promise.all(dif.map(x => DB.update('arrecadacoes', x.r.id, {situacao:x.sg.situacao, dupla_com:x.sg.situacao === 'dupla' ? x.sg.dupla_com : null, updated_at:nowISO(), lancado_por_nome:S.profile.nome})));
     const novos = falta.map(x => ({colaborador_id:x.c.id, base:x.c.base, semana:x.s, valor:0, situacao:'dupla', dupla_com:x.sg.dupla_com, obs:'', lancado_por:S.profile.id, lancado_por_nome:S.profile.nome, updated_at:nowISO()}));
     if (novos.length) await DB.insertMany('arrecadacoes', novos);
     if (TEST && typeof arTestLog === 'function') arTestLog([...dif.map(x => ({c:x.c, r:x.r, row:{semana:x.s, valor:x.r.valor, situacao:x.sg.situacao}})), ...novos.map((n, i) => ({c:falta[i].c, r:null, row:n}))]);
@@ -6829,7 +6861,7 @@ async function arSalvar(){
   try {
     const novos = rows.filter(x => !x.r), alts = rows.filter(x => x.r);
     if (novos.length) await DB.insertMany('arrecadacoes', novos.map(x => ({...x.row, lancado_por:S.profile.id, lancado_por_nome:S.profile.nome})));
-    for (const x of alts) await DB.update('arrecadacoes', x.r.id, {...x.row, lancado_por_nome:S.profile.nome});
+    await Promise.all(alts.map(x => DB.update('arrecadacoes', x.r.id, {...x.row, lancado_por_nome:S.profile.nome})));
     if (TEST) arTestLog(rows);
     toast(`${rows.length} lançamento(s) salvo(s) — semana ${arLbl(s)}.`);
     ARL = null; await loadAll(); render();
@@ -6909,7 +6941,7 @@ async function arMesSalvar(){
   try {
     const novos = out.filter(x => !x.r), alts = out.filter(x => x.r);
     if (novos.length) await DB.insertMany('arrecadacoes', novos.map(x => ({...x.row, lancado_por:S.profile.id, lancado_por_nome:S.profile.nome})));
-    for (const x of alts) await DB.update('arrecadacoes', x.r.id, {...x.row, lancado_por_nome:S.profile.nome});
+    await Promise.all(alts.map(x => DB.update('arrecadacoes', x.r.id, {...x.row, lancado_por_nome:S.profile.nome})));
     if (TEST) arTestLog(out);
     toast(`${out.length} lançamento(s) salvo(s) — ${arMesNome(ARM.ym, 1)}.`); ARM = null; await loadAll(); render();
   } catch(e){ err(e); arFootM(); }
@@ -7147,7 +7179,8 @@ async function ltSave(){
     const rows = ls.map(l => ({tipo:'plantao', base:l.base, data:l.data, hora_inicio:LT.hi, hora_fim:LT.hf, acao_id:null, membros:[...l.membros], responsavel_id:l.resp, resp_conta:false, status:'planejada', observacao:LT.obs || null, folga_data:folgaPadrao(l.base, l.data) || null, criado_por:S.profile.id, criado_por_nome:S.profile.nome, updated_at:nowISO()}));
     const ins = await DB.insertMany('escalas', rows);
     let nf = 0;
-    for (const e of ins){ if (!e.folga_data) continue; const plan = new Map((e.membros || []).map(id => [String(id), e.folga_data])); nf += await syncFolgas(e, plan); }
+    const novosEv = ins.filter(e => e.folga_data).flatMap(e => [...new Set((e.membros || []).map(String))].map(cid => ({colaborador_id:cid, tipo:'folga', data_inicio:e.folga_data, data_fim:e.folga_data, observacao:`Folga do plantão de ${fmtD(e.data)}`, criado_por:S.profile.id, criado_por_nome:S.profile.nome, escala_id:e.id})));
+    if (novosEv.length){ try { nf = (await DB.insertMany('eventos', novosEv)).length; } catch(x){ toast('As folgas não puderam ser lançadas — ajuste pelo calendário.', 'err'); } }
     closeModal(); toast(`${ins.length} plantão(ões) criado(s).${nf ? ` Folga lançada para ${nf} pessoa(s).` : ''}`);
     LT = null; await reload();
   } catch(e){ err(e); if (btn){ btn.disabled = false; btn.innerHTML = `${ic('check',15)}Tentar de novo`; } }
@@ -7441,7 +7474,7 @@ const CHG = {
     try {
       if (TEST){ const d = Store.load(); if (dupla){ const vv = d.veiculos.find(x => sameId(x.id, vid)); if (vv) vv.dupla = true; }
         d.colaboradores.forEach(x => { if (!dupla && vid && sameId(x.veiculo_id, vid) && !sameId(x.id, cid)) x.veiculo_id = null; if (sameId(x.id, cid)) x.veiculo_id = vid; }); Store.save(); }
-      else { const {error} = await sb.rpc('colaborador_veiculo', {cid, vid, dupla}); if (error) throw error; }
+      else { touch('colaboradores','veiculos'); const {error} = await sb.rpc('colaborador_veiculo', {cid, vid, dupla}); if (error) throw error; }
       toast(vid ? `Veículo ${V(vid)?.placa || ''} vinculado a ${firstName(c.nome)}${dupla ? ' (em dupla)' : ''}.` : 'Veículo desvinculado.'); await loadAll(); render(); openColab(cid);
     } catch(e){ err(e); } },
   'folga-regra': t => saveFolgaRegra(t.dataset.k, t.value),
@@ -7564,7 +7597,7 @@ async function afterLogin(user){
     if (!S.profile || S.profile.role === 'pendente' || !S.profile.ativo) return renderPending();
     const h = location.hash.slice(1); if (PAGES[h]) S.page = h;
     let sv = ''; try { sv = sessionStorage.getItem('prim_base') || ''; } catch(e){}
-    await loadAll(); S.base = sv && allowed(sv) && myBases().length > 1 ? sv : '';
+    await loadAll('all'); S.base = sv && allowed(sv) && myBases().length > 1 ? sv : '';
     render(); subscribeRealtime();
     const n = buildNotifs(); if (n.news.length) toast(`Você tem ${n.news.length} aviso(s) novo(s) — veja no sino.`);
   } catch(e){ err(e); renderLogin(traduz(e.message)); }
