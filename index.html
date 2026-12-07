@@ -1984,7 +1984,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.30';
+const APP_VERSION = '2.31';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -6991,163 +6991,40 @@ function pgArLog(){
 
 /* ----- Exportar ----- */
 async function arXls(){
-  toast('Montando a planilha...');
   let X = await loadXLSXStyle(), cor = !!X;
   if (!X){ try { X = await loadXLSX(); } catch(e){ return err(e); } }
-  const ym = AR.mes || arMesDe(arAlvo()), sems = arSemanas(ym), bases = arBases(), mesTxt = arMesNome(ym, 1);
-  const nomeC = id => id ? ((C(id) || CX(id))?.nome || '') : '';
-  const recs = arRecsMes(ym, bases), soma = l => l.filter(arConta).reduce((a, r) => a + +r.valor, 0);
-  const pessoasDe = bs => arPessoasMes(ym, bs);
-  const sL = s => 'S' + (sems.indexOf(s) + 1);
+  const ym = AR.mes || arMesDe(arAlvo()), bases = arBases(), mesTxt = arMesNome(ym, 1);
+  const recs = arRecsMes(ym, bases), nomeC = id => id ? ((C(id) || CX(id))?.nome || '') : '';
   // parceiro da dupla: o apontado no lançamento; se não tiver, o do diário de bordo daquela semana
-  const dCache = new Map(), parc = r => { if (r.dupla_com) return r.dupla_com; if (r.mensal) return '';
-    if (!dCache.has(r.semana)) dCache.set(r.semana, arDiario(r.semana)); return dCache.get(r.semana).get(String(r.colaborador_id))?.com || ''; };
-  // duplas: quem acompanhou (situação "dupla") e quem ficou com a POS (apontado em dupla_com)
-  const dupInfo = c => { const out = [];
-    recs.filter(r => !r.mensal && r.situacao === 'dupla' && sameId(r.colaborador_id, c.id)).forEach(r => out.push(`${sL(r.semana)}: acompanhou ${parc(r) ? firstName(nomeC(parc(r))) : '(parceiro não informado)'}`));
-    recs.filter(r => !r.mensal && r.situacao === 'dupla' && parc(r) && sameId(parc(r), c.id)).forEach(r => out.push(`${sL(r.semana)}: com ${firstName(nomeC(r.colaborador_id))} (POS dele(a))`));
-    const m = arRecM(c.id, ym); if (m?.situacao === 'dupla') out.push(`Mês: acompanhou ${m.dupla_com ? firstName(nomeC(m.dupla_com)) : '(dupla)'}`);
-    return out.sort(); };
-  const linhaP = c => { const rs = sems.map(s => arRec(c.id, s)), m = arRecM(c.id, ym), v = rs.filter(arConta), t = v.reduce((a, r) => a + +r.valor, 0) + (arConta(m) ? +m.valor : 0);
-    return {c, rs, m, t, n:v.length, med: m ? (arConta(m) ? t : 0) : v.length ? t / v.length : 0, dup:dupInfo(c)}; };
-  // ---------- estilo ----------
-  const EM = '0B6B4B';
-  const hx = c => String(c || '#64748b').replace('#', '').toUpperCase();
-  const tint = (c, k) => { const n = parseInt(hx(c), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = v => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0'); return (f(r) + f(g) + f(b)).toUpperCase(); };
-  const BRD = {style:'thin', color:{rgb:'E2E8F0'}}, borda = {top:BRD, bottom:BRD, left:BRD, right:BRD};
-  const F = (o = {}) => ({name:'Calibri', sz:10, color:{rgb:'1F2937'}, ...o});
-  const fill = rgb => ({patternType:'solid', fgColor:{rgb}});
-  const MONEY = '"R$" #,##0.00';
-  const ST = {
-    titulo: c => ({font:F({sz:18, bold:true, color:{rgb:'FFFFFF'}}), fill:fill(hx(c)), alignment:{vertical:'center', indent:1}}),
-    sub: c => ({font:F({sz:10, color:{rgb:'FFFFFF'}}), fill:fill(hx(c)), alignment:{vertical:'center', indent:1}}),
-    cab: c => ({font:F({sz:10, bold:true, color:{rgb:'FFFFFF'}}), fill:fill(hx(c)), alignment:{vertical:'center', horizontal:'center', wrapText:true}, border:borda}),
-    rot: {font:F({sz:9, bold:true, color:{rgb:'64748B'}}), alignment:{horizontal:'center', vertical:'bottom'}},
-    big: (c, money) => ({font:F({sz:20, bold:true, color:{rgb:hx(c)}}), fill:fill(tint(c, .9)), alignment:{horizontal:'center', vertical:'center'}, border:{bottom:{style:'thick', color:{rgb:hx(c)}}}, ...(money ? {numFmt:MONEY} : {})}),
-    sec: c => ({font:F({sz:13, bold:true, color:{rgb:hx(c)}}), border:{bottom:{style:'medium', color:{rgb:hx(c)}}}}),
-    tot: c => ({font:F({sz:11, bold:true, color:{rgb:'FFFFFF'}}), fill:fill(hx(c)), border:borda, alignment:{horizontal:'center', vertical:'center'}}),
-  };
-  const DUP = {f:'CCFBF1', c:'0F766E'}, SEMP = {f:'F1F5F9', c:'64748B'}, MED = ['🥇', '🥈', '🥉'];
-  const wb = X.utils.book_new(), usados = new Set();
-  const nomeAba = n => { let b = n.replace(/[\\/?*\[\]:]/g, '').slice(0, 31), k = 2; while (usados.has(b)) b = n.slice(0, 28) + ' ' + k++; usados.add(b); return b; };
-  const put = (ws, r, c, st, z) => { const a = X.utils.encode_cell({r, c}); ws[a] = ws[a] || {t:'s', v:''}; if (cor && st) ws[a].s = st; if (z && ws[a].t === 'n') ws[a].z = z; };
-  const faixa = (ws, cols, c) => { for (let k = 0; k < cols; k++){ put(ws, 0, k, ST.titulo(c)); put(ws, 1, k, ST.sub(c)); } (ws['!merges'] = ws['!merges'] || []).push({s:{r:0, c:0}, e:{r:0, c:cols - 1}}, {s:{r:1, c:0}, e:{r:1, c:cols - 1}}); };
-  const bar = (v, mx, n = 20) => v > 0 ? '█'.repeat(Math.max(1, Math.round(v / Math.max(1, mx) * n))) : '';
-  const totalMes = soma(recs);
-
-  // ================= RESUMO =================
-  {
-    const bk = bases.filter(k => pessoasDe([k]).length || recs.some(r => r.base === k));
-    const pb = bk.map(k => { const ls = pessoasDe([k]).map(linhaP), t = soma(recs.filter(r => r.base === k)), cont = ls.filter(l => l.n || arConta(l.m)).length;
-      return {k, n:ls.length, cont, dup:ls.filter(l => l.dup.length).length, sp:ls.filter(l => l.rs.some(r => r?.situacao === 'sem_pos') || l.m?.situacao === 'sem_pos').length, t, med:cont ? t / cont : 0, pend:arFechado(ym) ? arPendMes(ym, [k]).length : 0}; });
-    const todos = pessoasDe(bases).map(linhaP), cont = todos.filter(l => l.n || arConta(l.m)), top = [...cont].sort((a,b) => b.t - a.t)[0];
-    const semT = sems.map(s => soma(recs.filter(r => !r.mensal && r.semana === s))), totM = soma(recs.filter(r => r.mensal));
-    const kp = [['Total do mês', totalMes, EM, 1], ['Média por funcionário', cont.length ? totalMes / cont.length : 0, '2563EB', 1], ['Contabilizados', cont.length, '7C3AED'], ['Em dupla no mês', todos.filter(l => l.dup.length).length, DUP.c], ['Maior arrecadação', top ? top.t : 0, 'CA8A04', 1]];
-    const A = [['💰  Arrecadação · ' + mesTxt], [`${S.base || AR.b ? bName(S.base || AR.b) : 'Todas as bases'} · ${arFechado(ym) ? 'mês fechado' : 'mês em andamento'} · gerado em ${fmtDT(nowISO())} por ${S.profile.nome}`], [],
-      kp.map(x => x[0]), kp.map(x => x[1]), ['', '', '', '', top ? firstName(top.c.nome) + ' · ' + bName(top.c.base) : ''], [], ['Por base'],
-      ['Base', 'Funcionários', 'Contabilizados', 'Em dupla', 'Sem POS', 'Total arrecadado', '% do total', 'Média por funcionário', 'Proporção']];
-    const rB = A.length, mxB = Math.max(1, ...pb.map(b => b.t));
-    pb.forEach(b => A.push([bName(b.k), b.n, b.cont, b.dup, b.sp, b.t, totalMes ? b.t / totalMes : 0, b.med, bar(b.t, mxB)]));
-    A.push(['Total', pb.reduce((a, b) => a + b.n, 0), pb.reduce((a, b) => a + b.cont, 0), pb.reduce((a, b) => a + b.dup, 0), pb.reduce((a, b) => a + b.sp, 0), totalMes, totalMes ? 1 : 0, cont.length ? totalMes / cont.length : 0, '']);
-    const rBT = A.length - 1;
-    A.push([], ['Por semana'], ['Semana', 'Período', 'Dias', 'Lançamentos', 'Em dupla', '', 'Total', '', 'Proporção']);
-    const rS = A.length, mxS = Math.max(1, ...semT);
-    sems.forEach((s, i) => { const l = recs.filter(r => !r.mensal && r.semana === s); A.push(['Semana ' + (i + 1), `${fmtD(s)} a ${fmtD(arFim(s))}`, Math.round((new Date(arFim(s)) - new Date(s)) / 864e5) + 1, l.length, l.filter(r => r.situacao === 'dupla').length, '', semT[i], '', bar(semT[i], mxS)]); });
-    if (totM) A.push(['Mês completo', 'lançado de uma vez (mês fechado)', '', recs.filter(r => r.mensal).length, recs.filter(r => r.mensal && r.situacao === 'dupla').length, '', totM, '', bar(totM, mxS)]);
-    const rSE = A.length - 1;
-    A.push([], ['Legenda'], ['👥 Em dupla', 'acompanhou um colega e usou a POS dele — não entra na soma'], ['🚫 Sem POS', 'sem máquina no período — não entra na soma'], ['📅 Mês completo', 'mês fechado lançado com o total de uma vez']);
-    const rL = A.length - 4;
-    const ws = X.utils.aoa_to_sheet(A);
-    ws['!cols'] = [24, 22, 16, 14, 18, 18, 12, 20, 34].map(w => ({wch:w}));
-    ws['!rows'] = [{hpt:38}, {hpt:20}, {hpt:8}, {hpt:18}, {hpt:44}, {hpt:16}];
-    faixa(ws, 9, EM);
-    kp.forEach((x, c) => { put(ws, 3, c, ST.rot); put(ws, 4, c, ST.big(x[2], x[3]), x[3] ? MONEY : null); put(ws, 5, c, {font:F({sz:9, color:{rgb:'64748B'}}), alignment:{horizontal:'center'}}); });
-    put(ws, 7, 0, ST.sec(EM)); for (let c = 0; c < 9; c++) put(ws, rB - 1, c, ST.cab('334155'));
-    pb.forEach((b, i) => { const bc = BASES[b.k].c; for (let c = 0; c < 9; c++) put(ws, rB + i, c,
-      c === 0 ? {font:F({sz:11, bold:true, color:{rgb:hx(bc)}}), fill:fill(tint(bc, .88)), border:borda, alignment:{vertical:'center', indent:1}}
-      : c === 8 ? {font:F({sz:11, color:{rgb:hx(bc)}}), border:borda, alignment:{vertical:'center'}}
-      : {font:F(c === 5 ? {bold:true, sz:11} : c === 3 && b.dup ? {bold:true, color:{rgb:DUP.c}} : {}), fill:fill(c === 3 && b.dup ? DUP.f : i % 2 ? 'F8FAFC' : 'FFFFFF'), border:borda, alignment:{horizontal:'center', vertical:'center'}},
-      c === 5 || c === 7 ? MONEY : c === 6 ? '0%' : null); });
-    for (let c = 0; c < 9; c++) put(ws, rBT, c, ST.tot(EM), c === 5 || c === 7 ? MONEY : c === 6 ? '0%' : null);
-    put(ws, rS - 2, 0, ST.sec('2563EB')); for (let c = 0; c < 9; c++) put(ws, rS - 1, c, ST.cab('334155'));
-    for (let r = rS; r <= rSE; r++) for (let c = 0; c < 9; c++) put(ws, r, c, c === 8 ? {font:F({sz:11, color:{rgb:EM}}), border:borda} : {font:F(c === 0 || c === 6 ? {bold:true} : {}), fill:fill(r === rSE && totM ? 'ECFDF5' : (r - rS) % 2 ? 'F8FAFC' : 'FFFFFF'), border:borda, alignment:{horizontal: c === 0 || c === 1 ? 'left' : 'center', indent: c < 2 ? 1 : 0}}, c === 6 ? MONEY : null);
-    put(ws, rL - 1, 0, ST.sec('64748B'));
-    [[DUP.f, DUP.c], [SEMP.f, SEMP.c], ['ECFDF5', EM]].forEach(([f, c], i) => { put(ws, rL + i, 0, {font:F({bold:true, color:{rgb:c}}), fill:fill(f), border:borda, alignment:{indent:1}}); put(ws, rL + i, 1, {font:F({color:{rgb:'475569'}})}); });
-    X.utils.book_append_sheet(wb, ws, nomeAba('Resumo'));
-  }
-
-  // ================= UMA ABA POR BASE =================
-  const cabB = ['#', 'Funcionário', 'POS', ...sems.map((s, i) => `Semana ${i + 1}\n${arLbl(s)}`), 'Mês completo', 'Total do mês', 'Semanas', 'Média', 'Duplas no mês'];
-  const nc = cabB.length, cT = 3 + sems.length + 1;
-  bases.forEach(k => {
-    const ls = pessoasDe([k]).map(linhaP).sort((a,b) => b.t - a.t || a.c.nome.localeCompare(b.c.nome,'pt'));
-    if (!ls.length) return;
-    const bc = BASES[k].c, t = ls.reduce((a, l) => a + l.t, 0), cont = ls.filter(l => l.n || arConta(l.m)).length;
-    const cel = r => !r ? '' : r.situacao === 'normal' ? +r.valor : r.situacao === 'dupla' ? '👥 Dupla' + (parc(r) ? ' c/ ' + firstName(nomeC(parc(r))) : '') : '🚫 Sem POS';
-    const linhas = ls.map((l, i) => [l.t > 0 && i < 3 ? MED[i] : i + 1, (l.dup.length ? '👥 ' : '') + l.c.nome, l.c.pos || (posCom(l.c) ? 'POS de ' + firstName(posCom(l.c).nome) : ''), ...l.rs.map(cel), l.m ? (l.m.situacao === 'normal' ? +l.m.valor : cel(l.m)) : '', l.t, l.m ? 'mês' : l.n, l.med, l.dup.join('\n')]);
-    const tots = ['', 'TOTAL', '', ...sems.map(s => soma(recs.filter(r => r.base === k && !r.mensal && r.semana === s))), soma(recs.filter(r => r.base === k && r.mensal)), t, '', cont ? t / cont : 0, `${ls.filter(l => l.dup.length).length} pessoa(s) em dupla`];
-    const ws = X.utils.aoa_to_sheet([[`${BASES[k].nome}  ·  ${brl(t)}`], [`${mesTxt} · ${ls.length} funcionário(s) · ${cont} contabilizado(s) · média ${brl(cont ? t / cont : 0)}`], [], cabB, ...linhas, tots]);
-    ws['!cols'] = [6, 30, 16, ...sems.map(() => 15), 15, 16, 9, 14, 34].map(w => ({wch:w}));
-    ws['!rows'] = [{hpt:36}, {hpt:20}, {hpt:6}, {hpt:34}, ...linhas.map(l => ({hpt: Math.max(20, 14 * Math.max(1, String(l[nc - 1]).split('\n').length) + 4)}))];
-    ws['!freeze'] = {xSplit:2, ySplit:4}; ws['!views'] = [{state:'frozen', xSplit:2, ySplit:4}];
-    ws['!autofilter'] = {ref: X.utils.encode_range({s:{r:3, c:0}, e:{r:3 + linhas.length, c:nc - 1}})};
-    faixa(ws, nc, bc);
-    for (let c = 0; c < nc; c++) put(ws, 3, c, ST.cab(c === cT ? EM : bc));
-    ls.forEach((l, i) => { const r = 4 + i, z = l.dup.length ? 'F0FDFA' : i % 2 ? 'F8FAFC' : 'FFFFFF';
-      for (let c = 0; c < nc; c++){
-        const rec = c >= 3 && c < 3 + sems.length ? l.rs[c - 3] : c === 3 + sems.length ? l.m : null;
-        let st = {font:F(), fill:fill(z), border:borda, alignment:{horizontal:'center', vertical:'center', wrapText:true}}, zf = null;
-        if (c === 0) st.font = F({bold:true, sz: i < 3 ? 13 : 10, color:{rgb:'64748B'}});
-        if (c === 1){ st.alignment = {horizontal:'left', vertical:'center', indent:1}; st.font = F({bold:true, color:{rgb: l.dup.length ? DUP.c : '1F2937'}}); }
-        if (rec){ if (rec.situacao === 'dupla') st = {...st, fill:fill(DUP.f), font:F({bold:true, color:{rgb:DUP.c}}), border:{...borda, left:{style:'medium', color:{rgb:'14B8A6'}}, right:{style:'medium', color:{rgb:'14B8A6'}}}};
-          else if (rec.situacao === 'sem_pos') st = {...st, fill:fill(SEMP.f), font:F({italic:true, color:{rgb:SEMP.c}})};
-          else { zf = MONEY; if (rec.mensal) st = {...st, fill:fill('ECFDF5'), font:F({bold:true, color:{rgb:EM}})};
-            else if (recs.some(x => !x.mensal && x.semana === rec.semana && x.situacao === 'dupla' && sameId(parc(x), l.c.id))) st = {...st, font:F({bold:true, color:{rgb:DUP.c}}), border:{...borda, bottom:{style:'medium', color:{rgb:'14B8A6'}}}}; } }
-        if (c === cT){ zf = MONEY; st = {...st, fill:fill(tint(EM, .9)), font:F({bold:true, sz:11, color:{rgb:EM}})}; }
-        if (c === cT + 2) zf = MONEY;
-        if (c === nc - 1){ st.alignment = {horizontal:'left', vertical:'center', wrapText:true, indent:1}; st.font = F({sz:9, color:{rgb:DUP.c}}); }
-        put(ws, r, c, st, zf); } });
-    for (let c = 0; c < nc; c++) put(ws, 4 + ls.length, c, {...ST.tot(bc), alignment:{horizontal: c === 1 ? 'left' : 'center', vertical:'center', indent: c === 1 ? 1 : 0}}, c >= 3 && c <= cT || c === cT + 2 ? MONEY : null);
-    X.utils.book_append_sheet(wb, ws, nomeAba(BASES[k].nome));
+  const dc = new Map(), parc = r => { if (r.dupla_com) return String(r.dupla_com); if (r.mensal) return '';
+    if (!dc.has(r.semana)) dc.set(r.semana, arDiario(r.semana)); return dc.get(r.semana).get(String(r.colaborador_id))?.com || ''; };
+  const dups = recs.filter(r => r.situacao === 'dupla');
+  const pessoas = arPessoasMes(ym, bases).sort((a,b) => a.base.localeCompare(b.base) || a.nome.localeCompare(b.nome,'pt'));
+  const linhas = pessoas.map(c => {
+    const t = recs.filter(r => sameId(r.colaborador_id, c.id) && arConta(r)).reduce((a, r) => a + +r.valor, 0);
+    const acomp = dups.filter(r => sameId(r.colaborador_id, c.id)), tit = dups.filter(r => sameId(parc(r), c.id));
+    const com = [...new Set([...acomp.map(parc).filter(Boolean), ...tit.map(r => String(r.colaborador_id))])].map(nomeC).filter(Boolean);
+    const sem = new Set([...acomp, ...tit].map(r => r.mensal ? 'mes' : r.semana)).size;
+    return [c.nome, bName(c.base), t, sem ? `Sim (${sem === 1 && [...acomp, ...tit].some(r => r.mensal) ? 'mês' : sem + ' semana' + (sem > 1 ? 's' : '')})` : 'Não', com.join(', ') || (sem ? 'não informado' : '')];
   });
-
-  // ================= DUPLAS =================
-  {
-    const ds = recs.filter(r => r.situacao === 'dupla').sort((a,b) => a.semana.localeCompare(b.semana) || a.base.localeCompare(b.base));
-    const cab = ['Período', 'Base', 'Acompanhou (sem somar)', 'Ficou com a POS', 'POS usada', 'Arrecadado pela dupla', 'Observação', 'Lançado por'];
-    const L = ds.map(r => { const pid = parc(r), tit = pid ? (C(pid) || CX(pid)) : null, rt = tit ? (r.mensal ? arRecM(tit.id, ym) : arRec(tit.id, r.semana)) : null;
-      return [r.mensal ? 'Mês completo' : `${sL(r.semana)} · ${arLbl(r.semana)}`, bName(r.base), '👥 ' + nomeC(r.colaborador_id), tit ? tit.nome + (r.dupla_com ? '' : '  (pelo diário)') : '(não informado)', tit?.pos || '', rt && rt.situacao === 'normal' ? +rt.valor : '', r.obs || '', r.lancado_por_nome || '']; });
-    const ws = X.utils.aoa_to_sheet([['👥  Duplas · ' + mesTxt], [`${ds.length} lançamento(s) em dupla · quem acompanhou não entra na soma; o valor fica com quem estava com a POS`], [], cab, ...(L.length ? L : [['Nenhuma dupla lançada neste mês.']])]);
-    ws['!cols'] = [20, 14, 30, 30, 16, 20, 34, 20].map(w => ({wch:w}));
-    ws['!rows'] = [{hpt:36}, {hpt:20}, {hpt:6}, {hpt:28}];
-    faixa(ws, cab.length, DUP.c); for (let c = 0; c < cab.length; c++) put(ws, 3, c, ST.cab(DUP.c));
-    L.forEach((l, i) => { for (let c = 0; c < cab.length; c++) put(ws, 4 + i, c, {font:F(c === 2 || c === 3 ? {bold:true, color:{rgb: c === 2 ? DUP.c : '1F2937'}} : {}), fill:fill(c === 2 ? DUP.f : i % 2 ? 'F8FAFC' : 'FFFFFF'), border:borda, alignment:{vertical:'center', horizontal: c === 0 || c === 1 || c === 4 || c === 5 ? 'center' : 'left', indent: c >= 2 && c !== 4 && c !== 5 ? 1 : 0, wrapText:true}}, c === 5 ? MONEY : null); });
-    X.utils.book_append_sheet(wb, ws, nomeAba('Duplas'));
-  }
-
-  // ================= LANÇAMENTOS =================
-  {
-    const cab = ['Período', 'Funcionário', 'Base', 'Situação', 'Valor', 'Conta na soma', 'Em dupla com', 'Observação', 'Lançado por', 'Atualizado em'];
-    const ls = [...recs].sort((a,b) => a.semana.localeCompare(b.semana) || a.base.localeCompare(b.base) || nomeC(a.colaborador_id).localeCompare(nomeC(b.colaborador_id),'pt'));
-    const L = ls.map(r => [r.mensal ? 'Mês completo' : `${sL(r.semana)} · ${arLbl(r.semana)}`, nomeC(r.colaborador_id), bName(r.base), r.situacao === 'dupla' ? '👥 Em dupla' : r.situacao === 'sem_pos' ? '🚫 Sem POS' : '✔ Normal', +r.valor, arConta(r) ? 'Sim' : 'Não', r.situacao === 'dupla' ? nomeC(parc(r)) : '', r.obs || '', r.lancado_por_nome || '', fmtDT(r.updated_at || r.created_at)]);
-    const ws = X.utils.aoa_to_sheet([['🧾  Lançamentos · ' + mesTxt], [`${L.length} lançamento(s) · total contabilizado ${brl(totalMes)}`], [], cab, ...L]);
-    ws['!cols'] = [20, 30, 14, 14, 14, 12, 26, 34, 20, 17].map(w => ({wch:w}));
-    ws['!rows'] = [{hpt:36}, {hpt:20}, {hpt:6}, {hpt:26}];
-    ws['!autofilter'] = {ref: X.utils.encode_range({s:{r:3, c:0}, e:{r:3 + L.length, c:cab.length - 1}})};
-    faixa(ws, cab.length, '334155'); for (let c = 0; c < cab.length; c++) put(ws, 3, c, ST.cab('334155'));
-    ls.forEach((r, i) => { const sx = r.situacao === 'dupla' ? DUP : r.situacao === 'sem_pos' ? SEMP : {f:'DCFCE7', c:'15803D'};
-      for (let c = 0; c < cab.length; c++) put(ws, 4 + i, c, c === 3 ? {font:F({bold:true, color:{rgb:sx.c}}), fill:fill(sx.f), border:borda, alignment:{horizontal:'center'}} : {font:F(c === 1 ? {bold:true} : {}), fill:fill(i % 2 ? 'F8FAFC' : 'FFFFFF'), border:borda, alignment:{horizontal: c === 1 || c >= 6 && c <= 8 ? 'left' : 'center', indent: c === 1 || c >= 6 && c <= 8 ? 1 : 0}}, c === 4 ? MONEY : null); });
-    X.utils.book_append_sheet(wb, ws, nomeAba('Lançamentos'));
-  }
-
-  if (isAdmin()){ const lg = [['Quando','Quem','Ação','Funcionário','Base','Período','Valor antes','Situação antes','Valor depois','Situação depois']];
-    (S.arrLog || []).forEach(l => lg.push([fmtDT(l.em), l.por_nome || '', l.acao, l.colaborador_nome || '', bName(l.base), l.mensal ? 'Mês completo ' + arMesNome(arMesDe(l.semana), 1) : l.semana ? arLbl(l.semana) : '', l.valor_antes ?? '', l.situacao_antes ? AR_SIT[l.situacao_antes]?.label : '', l.valor_depois ?? '', l.situacao_depois ? AR_SIT[l.situacao_depois]?.label : '']));
-    const w3 = X.utils.aoa_to_sheet(lg); w3['!cols'] = [17,20,9,30,13,20,13,13,13,13].map(w => ({wch:w}));
-    if (cor) for (let c = 0; c < 10; c++) put(w3, 0, c, ST.cab('64748B'));
-    for (let r = 1; r < lg.length; r++){ put(w3, r, 6, null, MONEY); put(w3, r, 8, null, MONEY); }
-    X.utils.book_append_sheet(wb, w3, nomeAba('Registro')); }
-  X.writeFile(wb, `Arrecadacao_${ym}${S.base || AR.b ? '_' + bName(S.base || AR.b).replace(/\s/g,'') : ''}.xlsx`);
-  toast(cor ? 'Arrecadação exportada — resumo, uma aba por base e as duplas.' : 'Arrecadação exportada (sem cores: não carregou o estilo).');
+  const total = linhas.reduce((a, l) => a + l[2], 0);
+  const cab = ['Colaborador', 'Base', 'Arrecadado no mês', 'Ficou em dupla?', 'Com quem'];
+  const A = [[`Arrecadação · ${mesTxt}`], [], cab, ...linhas, ['Total', '', total, `${linhas.filter(l => l[3] !== 'Não').length} em dupla`, '']];
+  const ws = X.utils.aoa_to_sheet(A);
+  ws['!cols'] = [32, 16, 18, 16, 36].map(w => ({wch:w}));
+  ws['!merges'] = [{s:{r:0, c:0}, e:{r:0, c:4}}];
+  ws['!autofilter'] = {ref: X.utils.encode_range({s:{r:2, c:0}, e:{r:2 + linhas.length, c:4}})};
+  ws['!views'] = [{state:'frozen', ySplit:3}];
+  const BR = {style:'thin', color:{rgb:'E2E8F0'}}, borda = {top:BR, bottom:BR, left:BR, right:BR};
+  const put = (r, c, st, z) => { const a = X.utils.encode_cell({r, c}); ws[a] = ws[a] || {t:'s', v:''}; if (cor) ws[a].s = st; if (z && ws[a].t === 'n') ws[a].z = z; };
+  const font = (o = {}) => ({name:'Calibri', sz:11, color:{rgb:'1F2937'}, ...o}), MONEY = '"R$" #,##0.00';
+  put(0, 0, {font:font({sz:14, bold:true})});
+  cab.forEach((_, c) => put(2, c, {font:font({bold:true, color:{rgb:'FFFFFF'}}), fill:{patternType:'solid', fgColor:{rgb:'334155'}}, border:borda, alignment:{horizontal: c === 2 || c === 3 ? 'center' : 'left', vertical:'center'}}));
+  linhas.forEach((l, i) => { const d = l[3] !== 'Não';
+    for (let c = 0; c < 5; c++) put(3 + i, c, {font:font(c === 3 && d ? {bold:true, color:{rgb:'0F766E'}} : {}), fill:{patternType:'solid', fgColor:{rgb: d && c >= 3 ? 'E6FFFA' : i % 2 ? 'F8FAFC' : 'FFFFFF'}}, border:borda, alignment:{horizontal: c === 2 ? 'right' : c === 3 ? 'center' : 'left', vertical:'center'}}, c === 2 ? MONEY : null); });
+  for (let c = 0; c < 5; c++) put(3 + linhas.length, c, {font:font({bold:true}), fill:{patternType:'solid', fgColor:{rgb:'E2E8F0'}}, border:borda, alignment:{horizontal: c === 2 ? 'right' : c === 3 ? 'center' : 'left'}}, c === 2 ? MONEY : null);
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Colaboradores');
+  X.writeFile(wb, `Arrecadacao_${ym}${S.base || AR.b ? '_' + bName(S.base || AR.b).replace(/\s/g,'') : ''}.xlsx`); toast('Arrecadação exportada.');
 }
 
 
