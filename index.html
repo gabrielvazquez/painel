@@ -2055,7 +2055,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.35';
+const APP_VERSION = '2.36';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -2461,6 +2461,8 @@ const DEPS = {escalas:['escalas','eventos'], eventos:['eventos','anexos'], anexo
   veiculos:['veiculos','colaboradores','veiculo_historico','chamados'], veiculo_historico:['veiculo_historico','veiculos'],
   entregas:['entregas','estoque_saldos','estoque_movs'], pedidos:['pedidos','estoque_itens','estoque_saldos','estoque_movs'],
   estoque_itens:['estoque_itens','estoque_saldos','estoque_movs'], planner_tarefas:['planner_tarefas','planner_comentarios']};
+const limpaVazios = o => { if (!o || typeof o !== 'object' || Array.isArray(o)) return o; const r = {...o};
+  for (const k in r) if (r[k] === '' && /(^data|_data$|^hora|_em$|_id$|^dt_|nascimento)/.test(k)) r[k] = null; return r; };
 const touch = (...ts) => ts.forEach(t => (DEPS[t] || [t]).forEach(x => DIRTY.add(x)));
 const ESTQ = ['estoque_itens','estoque_saldos','estoque_movs','entregas','pedidos'];
 // Índices por id (evita varrer as listas inteiras a cada busca). Refeito sozinho quando a lista muda.
@@ -2488,7 +2490,7 @@ const DB = {
   async insert(t, row){ return (await this.insertMany(t, [row]))[0]; },
   async insertMany(t, rows){
     if (!rows.length) return [];
-    touch(t);
+    touch(t); rows = rows.map(limpaVazios);
     if (TEST){
       const d = Store.load(); d[t] = d[t] || [];
       const out = rows.map(row => { const r = {...row};
@@ -2499,12 +2501,12 @@ const DB = {
     const {data, error} = await sb.from(t).insert(rows).select(); if (error) throw error; return data;
   },
   async upsert(t, row, key){
-    touch(t);
+    touch(t); row = limpaVazios(row);
     if (TEST){ const d = Store.load(); d[t] = d[t] || []; const r = d[t].find(x => x[key] === row[key]); if (r) Object.assign(r, row); else d[t].push({...row}); Store.save(); return; }
     const {error} = await sb.from(t).upsert(row, {onConflict:key}); if (error) throw error;
   },
   async update(t, id, patch){
-    touch(t);
+    touch(t); patch = limpaVazios(patch);
     if (TEST){ const d = Store.load(); const r = d[t].find(x => sameId(x.id, id)); if (r) Object.assign(r, patch); Store.save(); return r; }
     const {error} = await sb.from(t).update(patch).eq('id', id); if (error) throw error;
   },
@@ -4533,7 +4535,7 @@ async function saveEsc(id){
     if (f.folga_modo !== 'nenhuma') [...new Set(ks)].forEach(k => { const o = ov._fp[k] || {}; if (o.on === false) return; plan.set(k, o.d || folga); });
     if ([...plan.values()].some(d => d === f.data)) return toast('A folga não pode ser no mesmo dia do plantão.','err');
   }
-  const row = {tipo:f.tipo, base:f.base, data:f.data, hora_inicio:f.hora_inicio, hora_fim:f.hora_fim, acao_id, membros, responsavel_id:f.responsavel_id || null, responsavel_nome:f.responsavel_id ? null : f.responsavel_nome || null, resp_conta:f.tipo === 'hora_extra' && !!f.resp_conta, status:f.status || 'planejada', observacao:f.observacao, folga_data:f.tipo === 'plantao' ? folga : null, updated_at:nowISO()};
+  const row = {tipo:f.tipo, base:f.base, data:f.data, hora_inicio:f.hora_inicio, hora_fim:f.hora_fim, acao_id, membros, responsavel_id:f.responsavel_id || null, responsavel_nome:f.responsavel_id ? null : f.responsavel_nome || null, resp_conta:f.tipo === 'hora_extra' && !!f.resp_conta, status:f.status || 'planejada', observacao:f.observacao, folga_data:f.tipo === 'plantao' ? folga || null : null, updated_at:nowISO()};
   const btn = $('#ov .modal-foot .btn.pri'); if (btn){ btn.disabled = true; btn.innerHTML = `${ic('refresh',15)}Salvando...`; }
   let esc0;
   try {
