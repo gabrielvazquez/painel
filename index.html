@@ -1713,6 +1713,18 @@ button,a,[data-act],[data-nav],label,select,input{touch-action:manipulation}
   .ar-chart .ar-bars{min-height:110px}
 }
 @media (max-width:600px){ .ar-bases{grid-template-columns:1fr!important}.ar-bar em{font-size:9px;writing-mode:vertical-rl;transform:rotate(180deg)}.ar-chart{padding:12px 10px}.ar-bars{gap:6px}.ar-hs small{font-size:10px} .ar-kpis2{grid-template-columns:1fr;gap:8px}.ar-k{padding:12px;gap:8px}.ar-k-i{display:none}.ar-k b{font-size:18px}.ar-ring{width:46px;height:46px}.ar-ring b{width:34px;height:34px;font-size:10.5px}.ar-bc{gap:10px} }
+/* v2.37: compensação do plantão */
+.pc-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pc-o{position:relative;display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;background:#fff;transition:border-color .12s,background .12s}
+.pc-o input{position:absolute;opacity:0;pointer-events:none}
+.pc-o b{display:block;font-size:14px}.pc-o small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
+.pc-i{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#f1f5f9;color:#475569}
+.pc-k{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;display:none;place-items:center;color:#fff}
+.pc-o.hora_extra:has(input:checked){border-color:#ea580c;background:#fff7ed}.pc-o.hora_extra:has(input:checked) .pc-i{background:#ea580c;color:#fff}.pc-o.hora_extra .pc-k{background:#ea580c}
+.pc-o.folga:has(input:checked){border-color:#16a34a;background:#f0fdf4}.pc-o.folga:has(input:checked) .pc-i{background:#16a34a;color:#fff}.pc-o.folga .pc-k{background:#16a34a}
+.pc-o:has(input:checked) .pc-k{display:grid}
+.lt-comp{align-items:center;gap:8px}.lt-comp>span{font-weight:600;font-size:13px}.lt-comp input{position:absolute;opacity:0;pointer-events:none}.lt-comp .lt-b{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:600px){ .pc-opts{grid-template-columns:1fr} }
 /* v2.35: plantão — formulário em etapas e líder visual */
 .ef .ef-h{display:flex;align-items:center;gap:10px;margin:10px 0 -2px;padding-top:12px;border-top:1px solid var(--line)}
 .ef .ef-h{flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;text-align:left!important}
@@ -2055,7 +2067,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.36';
+const APP_VERSION = '2.37';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -4269,6 +4281,10 @@ const respList = () => S.profiles.filter(p => p.ativo && (p.role === 'admin' || 
 // Plantão: a equipe ganha folga e NÃO conta hora extra; o responsável não ganha folga nem horas.
 // Hora extra (ações): conta horas; o responsável conta só se marcado.
 const respConta = e => e.tipo === 'hora_extra' && !!e.resp_conta;
+// v2.37: o plantão é compensado com hora extra OU com folga (escolha de cada plantão)
+const plComp = e => e.compensa || (e.folga_data ? 'folga' : '');
+const contaHE = e => e.tipo === 'hora_extra' || (e.tipo === 'plantao' && e.compensa === 'hora_extra');
+const PL_COMP = {hora_extra:{label:'Hora extra', icon:'clock', desc:'As horas do plantão contam como hora extra para quem vai.'}, folga:{label:'Folga', icon:'cal', desc:'Quem vai ganha uma folga no calendário.'}};
 const escPessoas = e => { const ks = (e.membros||[]).map(String); if (respConta(e) && e.responsavel_id) ks.push('p:' + e.responsavel_id); return [...new Set(ks)]; };
 const nPess = e => escPessoas(e).length;
 const PX = k => String(k).startsWith('p:') ? profPessoa(String(k).slice(2)) : CX(k);
@@ -4277,10 +4293,10 @@ function escStats(list, man = []){
   const per = {}, get = k => per[k] = per[k] || {cid:k, he:0, nHe:0, pl:0, hPl:0, man:0, nMan:0};
   list.filter(e => e.status !== 'cancelada').forEach(e => escPessoas(e).forEach(k => {
     const p = get(k), h = durH(e);
-    if (e.tipo === 'hora_extra'){ p.he += h; p.nHe++; } else p.pl++;
+    if (e.tipo === 'hora_extra'){ p.he += h; p.nHe++; } else { p.pl++; if (contaHE(e)) p.hPl += h; }
   }));
   man.forEach(m => { const p = get(manKey(m)); p.man += +m.horas || 0; p.nMan++; });
-  return Object.values(per).map(p => ({...p, total: p.he + p.man}));
+  return Object.values(per).map(p => ({...p, total: p.he + p.hPl + p.man}));
 }
 // ---------- Página de escalas (v2.8): A fazer primeiro, realizados e cancelados separados ----------
 const MES3 = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -4379,7 +4395,7 @@ function escCard(e, today){
       <div class="ex-t"><span class="ex-kind">${ic(ESC_T[e.tipo].icon,12)}${e.tipo === 'plantao' ? 'Plantão' : 'Hora extra'}</span><b>${esc(e.tipo === 'plantao' ? bName(e.base) : escTitle(e))}</b>${e.tipo === 'plantao' ? '' : bTag(e.base)}</div>
       <div class="ex-meta"><span>${ic('clock',12)}${hhmm(e.hora_inicio)}–${hhmm(e.hora_fim)}</span>
         ${r ? `<span>${ic('shield',12)}${esc(r.ext ? r.nome : firstName(r.nome))}${r.ext ? ' <em class="ext-t">de fora</em>' : sameId(r.id, S.profile.id) ? ' (você)' : ''}</span>` : e.tipo === 'plantao' ? `<span class="late">${ic('shield',12)}Sem líder</span>` : ''}
-        ${e.tipo === 'hora_extra' ? heTag(h, ' cada') + (n > 1 ? `<span class="muted">${fmtH(h*n)} no total</span>` : '') : e.folga_data ? `<span class="folga-t">${ic('cal',12)}Folga ${wdShort(e.folga_data)}</span>` : ''}
+        ${contaHE(e) ? heTag(h, ' cada') + (n > 1 ? `<span class="muted">${fmtH(h*n)} no total</span>` : '') : e.folga_data ? `<span class="folga-t">${ic('cal',12)}Folga ${wdShort(e.folga_data)}</span>` : ''}
       </div>
       <div class="ex-people">${mem.length ? `<span class="ex-avs">${mem.slice(0,5).map(c => avc(c, 24)).join('')}</span><span>${esc(nomes)}</span>` : '<span class="muted">Ninguém escalado ainda</span>'}${aus.length ? `<span class="warn-t">${ic('alert',12)}${aus.length} ausente(s) na data</span>` : ''}</div>
       ${late ? `<div class="ex-late">${ic('alert',13)}A data passou. Aconteceu?</div>` : ''}
@@ -4433,7 +4449,9 @@ function escForm(id, preset={}){
       <div class="ef-sel" id="fsel"></div>
       <div class="pick-tools"><label class="search" style="max-width:none;flex:1">${ic('search',16)}<input id="fps" placeholder="Filtrar pessoas..."></label><button type="button" class="btn sm" id="ftodos">${ic('users',14)}Todos da base</button><button type="button" class="btn sm ghost" id="flimpa">Limpar</button><label class="tgl"><input type="checkbox" id="fall"> Outras bases</label></div>
       <div class="pick ef-pick" id="fpick"></div></div>
-    ${sec(4, 'Folga', `id="ffolgah" ${tipo==='plantao'?'':'hidden'}`)}
+    ${sec(4, 'Compensação', `id="ffolgah" ${tipo==='plantao'?'':'hidden'}`)}
+    <div class="f full" id="fcomp" ${tipo==='plantao'?'':'hidden'}><div class="pc-opts">${Object.entries(PL_COMP).map(([k, o]) => `<label class="pc-o ${k}"><input type="radio" name="compensa" value="${k}" ${(e0 ? (plComp(e0) || 'hora_extra') : 'hora_extra') === k ? 'checked' : ''}><span class="pc-i">${ic(o.icon,18)}</span><span><b>${o.label}</b><small>${o.desc}</small></span><i class="pc-k">${ic('check',12)}</i></label>`).join('')}</div>
+      <span class="f-hint" id="fcomph"></span></div>
     <div class="f full folga-box" id="ffolga" ${tipo==='plantao'?'':'hidden'}>
       <div class="fg-row"><select name="folga_modo" id="ffm"><option value="auto">Conforme a regra da base</option><option value="data">Escolher a data</option><option value="nenhuma">Sem folga</option></select>
         <input type="date" name="folga_data" id="ffd"></div>
@@ -4492,7 +4510,12 @@ function escForm(id, preset={}){
     };
     ov._drawFolga = drawFolga; ov._folgaDef = folgaDef;
     ffm.onchange = drawFolga; ffd.onchange = drawFolga;
-    draw(); showDur(); drawFolga(); wd(); respBind(ov);
+    const comp = () => { const pl = ($('[name=tipo]:checked',ov) || {}).value === 'plantao', c = ($('[name=compensa]:checked',ov) || {}).value || 'hora_extra';
+      $('#ffolga',ov).hidden = !pl || c !== 'folga';
+      const x = {hora_inicio:$('#fhi',ov).value, hora_fim:$('#fhf',ov).value};
+      $('#fcomph',ov).innerHTML = c === 'hora_extra' ? `Cada pessoa escalada ganha <b>${x.hora_inicio && x.hora_fim ? fmtH(durH(x)) : '—'}</b> de hora extra (sem folga). O líder não conta.` : 'A folga entra no calendário de quem for escalado, conforme abaixo.'; };
+    ov._comp = comp; $$('[name=compensa]',ov).forEach(r0 => r0.onchange = comp); $('#fhi',ov).addEventListener('input', comp); $('#fhf',ov).addEventListener('input', comp);
+    draw(); showDur(); drawFolga(); wd(); respBind(ov); comp();
     $('#fsel',ov).onclick = ev => { const b = ev.target.closest('[data-rm]'); if (!b) return; sel.delete(b.dataset.rm); draw(); drawFolga(); };
     $('#ftodos',ov).onclick = () => { const ds = $('#fdata',ov).value; (S.colabs).filter(c => c.base === bval() && c.status === 'ativo' && !ausenteEm(c.id, ds)).forEach(c => sel.add(String(c.id))); draw(); drawFolga(); };
     $('#flimpa',ov).onclick = () => { sel.clear(); draw(); drawFolga(); };
@@ -4501,7 +4524,7 @@ function escForm(id, preset={}){
     $$('[name=base]',ov).forEach(r0 => r0.onchange = () => { $$('.ef-bases .lt-b',ov).forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
       const rp = $('.rp',ov); if (rp?._vazio()){ const l = liderOf(bval()); if (l) rp._set(l.id); }
       if (!id){ const r = regra(); ffm.value = r === 'nenhuma' ? 'nenhuma' : r === 'manual' ? 'data' : 'auto'; } draw(); drawFolga(); });
-    $$('[name=tipo]',ov).forEach(r => r.onchange = () => { const pl = r.value === 'plantao'; $('#facao',ov).hidden = pl; $('#ffolga',ov).hidden = !pl; $('#ffolgah',ov).hidden = !pl; $('.rp',ov).classList.toggle('pl', pl); $('#frespt',ov).textContent = pl ? 'Líder do plantão' : 'Responsável pela ação'; $('#frcl',ov).hidden = pl; $('#frcpl',ov).hidden = !pl; if (pl) $('#frc',ov).checked = false;
+    $$('[name=tipo]',ov).forEach(r => r.onchange = () => { const pl = r.value === 'plantao'; $('#facao',ov).hidden = pl; $('#fcomp',ov).hidden = !pl; $('#ffolgah',ov).hidden = !pl; ov._comp && ov._comp(); $('.rp',ov).classList.toggle('pl', pl); $('#frespt',ov).textContent = pl ? 'Líder do plantão' : 'Responsável pela ação'; $('#frcl',ov).hidden = pl; $('#frcpl',ov).hidden = !pl; if (pl) $('#frc',ov).checked = false;
       $('#fresphint',ov).textContent = pl ? 'Escolha um líder, o encarregado ou digite o nome de alguém de fora que vai coordenar.' : 'Quem coordena a ação no dia (opcional).';
       if (!id){ $('#fhi',ov).value = pl ? PL_HI : '17:00'; $('#fhf',ov).value = pl ? PL_HF : '21:00'; $('#fdata',ov).value = pl ? nextSat() : iso(new Date()); showDur(); wd(); draw(); drawFolga(); } });
     $('#facs',ov).onchange = ev => { const n = ev.target.value === '__nova'; $('#fnova',ov).hidden = !n; if (n) $('#fnova',ov).focus(); };
@@ -4528,14 +4551,15 @@ async function saveEsc(id){
   const aus = membros.map(cid => [CX(cid), ausenteEm(cid, f.data)]).filter(x => x[1]);
   if (aus.length && !await confirmBox(`Estas pessoas estão ausentes em ${fmtD(f.data)}:<br><b>${aus.map(([c,a]) => esc(c?.nome) + ' (' + (EV[a.tipo]||EV.outro).label + ')').join('<br>')}</b><br>Salvar mesmo assim?`, 'Salvar')) return;
   let folga = null; const plan = new Map();
-  if (f.tipo === 'plantao' && (f.status || 'planejada') !== 'cancelada'){
+  const compensa = f.tipo === 'plantao' ? (f.compensa || 'hora_extra') : null;
+  if (f.tipo === 'plantao' && compensa === 'folga' && (f.status || 'planejada') !== 'cancelada'){
     folga = ov?._folgaDef ? ov._folgaDef() : null;
-    if (f.folga_modo !== 'nenhuma' && !folga) return toast('Escolha a data da folga do plantão (ou marque "Sem folga").','err');
+    if (f.folga_modo !== 'nenhuma' && !folga) return toast('Escolha a data da folga do plantão (ou mude a compensação para hora extra).','err');
     const ks = membros.map(String);
     if (f.folga_modo !== 'nenhuma') [...new Set(ks)].forEach(k => { const o = ov._fp[k] || {}; if (o.on === false) return; plan.set(k, o.d || folga); });
     if ([...plan.values()].some(d => d === f.data)) return toast('A folga não pode ser no mesmo dia do plantão.','err');
   }
-  const row = {tipo:f.tipo, base:f.base, data:f.data, hora_inicio:f.hora_inicio, hora_fim:f.hora_fim, acao_id, membros, responsavel_id:f.responsavel_id || null, responsavel_nome:f.responsavel_id ? null : f.responsavel_nome || null, resp_conta:f.tipo === 'hora_extra' && !!f.resp_conta, status:f.status || 'planejada', observacao:f.observacao, folga_data:f.tipo === 'plantao' ? folga || null : null, updated_at:nowISO()};
+  const row = {tipo:f.tipo, base:f.base, data:f.data, hora_inicio:f.hora_inicio, hora_fim:f.hora_fim, acao_id, membros, responsavel_id:f.responsavel_id || null, responsavel_nome:f.responsavel_id ? null : f.responsavel_nome || null, resp_conta:f.tipo === 'hora_extra' && !!f.resp_conta, status:f.status || 'planejada', observacao:f.observacao, folga_data:compensa === 'folga' ? folga || null : null, compensa, updated_at:nowISO()};
   const btn = $('#ov .modal-foot .btn.pri'); if (btn){ btn.disabled = true; btn.innerHTML = `${ic('refresh',15)}Salvando...`; }
   let esc0;
   try {
@@ -4612,7 +4636,7 @@ async function exportEsc(){
   const [a,b] = monthRange(), st = S.esc;
   const list = escalasV().filter(e => e.data >= a && e.data <= b && (!st.t || e.tipo === st.t) && (!st.ac || sameId(e.acao_id, st.ac))).sort((x,y) => x.data.localeCompare(y.data));
   const rows = [['Data','Dia','Tipo','Ação','Base','Início','Fim','Horas extras por pessoa','Pessoas','Qtde','Horas extras totais','Responsável','Folga','Situação','Observação']];
-  list.forEach(e => { const he = e.tipo === 'hora_extra', h = he ? durH(e) : 0, ps = he ? escPessoas(e) : (e.membros||[]).map(String);
+  list.forEach(e => { const he = contaHE(e), h = he ? durH(e) : 0, ps = e.tipo === 'hora_extra' ? escPessoas(e) : (e.membros||[]).map(String);
     rows.push([fmtD(e.data), cap(parseISO(e.data).toLocaleDateString('pt-BR',{weekday:'long'})), ESC_T[e.tipo].label, he ? (acaoOf(e.acao_id)?.nome||'') : '', bName(e.base), hhmm(e.hora_inicio), hhmm(e.hora_fim), Math.round(h*100)/100, ps.map(k => PX(k)?.nome || '').join(', '), ps.length, Math.round(h*ps.length*100)/100, respObj(e)?.nome || '', e.folga_data ? fmtD(e.folga_data) : '', ESC_S[e.status]?.label, e.observacao || '']); });
   const per = escStats(list).map(r => [PX(r.cid)?.nome || '', bName(PX(r.cid)?.base), r.pl, r.nHe]).sort((x,y) => (y[2]+y[3]) - (x[2]+x[3]));
   const wb = X.utils.book_new();
@@ -4976,18 +5000,18 @@ async function revSave(base){
 
 
 /* ========================= PAINEL DE HORAS EXTRAS (só encarregado) ========================= */
-// Contam: ações de hora extra (por pessoa, sem almoço) e lançamentos manuais. Plantão de sábado não conta (dá folga).
+// Contam: ações de hora extra (por pessoa, sem almoço), plantões compensados com hora extra e lançamentos manuais.
 const hxRange = () => { const {y,m} = S.hx; return [iso(new Date(y,m,1)), iso(new Date(y,m+1,0))]; };
 function hxItems(){
   const [a,b] = hxRange(), out = [];
-  S.escalas.filter(e => e.tipo === 'hora_extra' && e.status !== 'cancelada' && e.data >= a && e.data <= b && (!S.base || e.base === S.base))
-    .forEach(e => escPessoas(e).forEach(k => out.push({k, d:e.data, h:durH(e), base:e.base, src:'acao', ac:String(e.acao_id || '_'), e})));
+  S.escalas.filter(e => contaHE(e) && e.status !== 'cancelada' && e.data >= a && e.data <= b && (!S.base || e.base === S.base))
+    .forEach(e => escPessoas(e).forEach(k => out.push({k, d:e.data, h:durH(e), base:e.base, src:'acao', ac:e.tipo === 'plantao' ? '_pl' : String(e.acao_id || '_'), e})));
   S.horasMan.filter(m => m.data >= a && m.data <= b && (!S.base || m.base === S.base))
     .forEach(m => out.push({k:manKey(m), d:m.data, h:+m.horas || 0, base:m.base, src:'man', ac:'_man', m}));
   return out;
 }
-const hxAcNome = k => k === '_man' ? 'Lançamentos manuais' : (acaoOf(k)?.nome || 'Hora extra');
-const hxAcCor = k => k === '_man' ? MAN_COR : (acaoOf(k)?.cor || ESC_T.hora_extra.color);
+const hxAcNome = k => k === '_man' ? 'Lançamentos manuais' : k === '_pl' ? 'Plantões' : (acaoOf(k)?.nome || 'Hora extra');
+const hxAcCor = k => k === '_man' ? MAN_COR : k === '_pl' ? ESC_T.plantao.color : (acaoOf(k)?.cor || ESC_T.hora_extra.color);
 function pgHoras(){
   if (!isAdmin()){ $('#page').innerHTML = `<div class="card">${empty('shieldu','Painel exclusivo do encarregado')}</div>`; return; }
   const st = S.hx, today = iso(new Date());
@@ -7203,7 +7227,7 @@ function escLote(){
   const hj = iso(new Date());
   const mes = (ltSabados(hj.slice(0, 7)).filter(s => s >= hj).length >= 2 ? hj : iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1))).slice(0, 7);   // fim do mês: já abre o próximo
   const bases = BKEYS.filter(k => allowed(k) && (!S.base || k === S.base));
-  LT = {mes, datas:new Set(ltSabados(mes).filter(s => s >= hj)), bases:new Set(bases), hi:PL_HI, hf:PL_HF, n:2, linhas:new Map(), obs:''};
+  LT = {comp:'hora_extra', mes, datas:new Set(ltSabados(mes).filter(s => s >= hj)), bases:new Set(bases), hi:PL_HI, hf:PL_HF, n:2, linhas:new Map(), obs:''};
   openModal({wide:true, title:'Plantões em lote', body:`<div id="ltbox"></div>`,
     foot:`<span class="lt-sum" id="ltsum"></span><button class="btn" data-act="modal-close">Cancelar</button><button class="btn pri" data-act="lt-save">${ic('check',15)}Criar plantões</button>`,
     onMount: () => ltDraw()});
@@ -7236,6 +7260,7 @@ function ltDraw(){
   <div class="lt-step"><span class="lt-n">2</span><div class="lt-c">
     <b>Bases e horário</b>
     <div class="lt-row">${BKEYS.filter(allowed).map(k => `<label class="lt-b ${LT.bases.has(k) ? 'on' : ''}" style="--c:${BASES[k].c}"><input type="checkbox" data-ltb="${k}" ${LT.bases.has(k) ? 'checked' : ''}>${emblem(k,12,4)}${BASES[k].nome}</label>`).join('')}</div>
+    <div class="lt-row lt-comp"><span>Compensação</span>${Object.entries(PL_COMP).map(([k, o]) => `<label class="lt-b ${LT.comp === k ? 'on' : ''}" style="--c:${k === 'folga' ? '#16a34a' : '#ea580c'}"><input type="radio" name="ltcomp" value="${k}" ${LT.comp === k ? 'checked' : ''}>${ic(o.icon,13)}${o.label}</label>`).join('')}<small class="muted">${LT.comp === 'folga' ? 'Folga conforme a regra de cada base.' : 'As horas do plantão contam como hora extra para a equipe.'}</small></div>
     <div class="lt-row lt-h"><label>Início <input type="time" id="lthi" value="${LT.hi}"></label><label>Fim <input type="time" id="lthf" value="${LT.hf}"></label><span class="muted s" id="ltdur"></span></div>
   </div></div>
   <div class="lt-step"><span class="lt-n">3</span><div class="lt-c">
@@ -7246,6 +7271,7 @@ function ltDraw(){
     ${linhas.length ? `<div class="lt-list">${linhas.map(l => ltLinha(l, resps)).join('')}</div>` : `<p class="muted" style="margin:10px 0 0">Escolha pelo menos uma data e uma base.</p>`}
     <div class="form" style="margin-top:12px">${fld('Observação (vai em todos)', `<input id="ltobs" value="${esc(LT.obs)}" maxlength="200" placeholder="Opcional">`, true)}</div>
   </div></div>`;
+  $$('[name=ltcomp]', box).forEach(r0 => r0.onchange = () => { LT.comp = r0.value; ltDraw(); });
   $('#ltadd', box).onchange = e => { if (e.target.value){ LT.datas.add(e.target.value); ltDraw(); } };
   $$('[data-ltb]', box).forEach(i => i.onchange = () => { i.checked ? LT.bases.add(i.dataset.ltb) : LT.bases.delete(i.dataset.ltb); ltDraw(); });
   const dur = () => { const x = {hora_inicio:$('#lthi').value, hora_fim:$('#lthf').value}; $('#ltdur').textContent = x.hora_inicio && x.hora_fim ? durTxt(x) : ''; };
@@ -7316,10 +7342,10 @@ async function ltSave(){
   const semR = ls.filter(l => !l.resp && !l.respNome); if (semR.length) return toast(`Escolha o líder de plantão de ${semR.length} plantão(ões).`, 'err');
   const semE = ls.filter(l => !l.membros.size); if (semE.length) return toast(`${semE.length} plantão(ões) sem ninguém escalado. Use "Sugerir rodízio" ou escolha as pessoas.`, 'err');
   const ja = ls.filter(l => l.ja).length;
-  if (!await confirmBox(`Criar <b>${ls.length}</b> plantão(ões) de ${LT.hi} às ${LT.hf}?${ja ? `<br><span class="muted">${ja} deles em data/base que já tem plantão.</span>` : ''}<br><span class="muted">As folgas seguem a regra de cada base.</span>`, 'Criar plantões')) return;
+  if (!await confirmBox(`Criar <b>${ls.length}</b> plantão(ões) de ${LT.hi} às ${LT.hf}?${ja ? `<br><span class="muted">${ja} deles em data/base que já tem plantão.</span>` : ''}<br><span class="muted">${LT.comp === 'folga' ? 'As folgas seguem a regra de cada base.' : 'Compensação: hora extra para a equipe.'}</span>`, 'Criar plantões')) return;
   const btn = $('[data-act=lt-save]'); if (btn){ btn.disabled = true; btn.textContent = 'Criando...'; }
   try {
-    const rows = ls.map(l => ({tipo:'plantao', base:l.base, data:l.data, hora_inicio:LT.hi, hora_fim:LT.hf, acao_id:null, membros:[...l.membros], responsavel_id:l.resp || null, responsavel_nome:l.resp ? null : l.respNome || null, resp_conta:false, status:'planejada', observacao:LT.obs || null, folga_data:folgaPadrao(l.base, l.data) || null, criado_por:S.profile.id, criado_por_nome:S.profile.nome, updated_at:nowISO()}));
+    const rows = ls.map(l => ({tipo:'plantao', base:l.base, data:l.data, hora_inicio:LT.hi, hora_fim:LT.hf, acao_id:null, membros:[...l.membros], responsavel_id:l.resp || null, responsavel_nome:l.resp ? null : l.respNome || null, resp_conta:false, status:'planejada', observacao:LT.obs || null, folga_data:LT.comp === 'folga' ? folgaPadrao(l.base, l.data) || null : null, compensa:LT.comp, criado_por:S.profile.id, criado_por_nome:S.profile.nome, updated_at:nowISO()}));
     const ins = await DB.insertMany('escalas', rows);
     let nf = 0;
     const novosEv = ins.filter(e => e.folga_data).flatMap(e => [...new Set((e.membros || []).map(String))].map(cid => ({colaborador_id:cid, tipo:'folga', data_inicio:e.folga_data, data_fim:e.folga_data, observacao:`Folga do plantão de ${fmtD(e.data)}`, criado_por:S.profile.id, criado_por_nome:S.profile.nome, escala_id:e.id})));
