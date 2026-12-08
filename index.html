@@ -1713,6 +1713,23 @@ button,a,[data-act],[data-nav],label,select,input{touch-action:manipulation}
   .ar-chart .ar-bars{min-height:110px}
 }
 @media (max-width:600px){ .ar-bases{grid-template-columns:1fr!important}.ar-bar em{font-size:9px;writing-mode:vertical-rl;transform:rotate(180deg)}.ar-chart{padding:12px 10px}.ar-bars{gap:6px}.ar-hs small{font-size:10px} .ar-kpis2{grid-template-columns:1fr;gap:8px}.ar-k{padding:12px;gap:8px}.ar-k-i{display:none}.ar-k b{font-size:18px}.ar-ring{width:46px;height:46px}.ar-ring b{width:34px;height:34px;font-size:10.5px}.ar-bc{gap:10px} }
+/* v2.38: escalas — janela larga, cores por tipo */
+.modal.xl{max-width:min(1240px,96vw)}
+.ef-3{display:grid!important;grid-template-columns:1.25fr 1fr 1fr;gap:12px;align-items:start}.ef-3>.f{grid-column:auto!important;margin:0}
+@media (max-width:600px){ .ef-3{grid-template-columns:1fr 1fr}.ef-3>.f:first-child{grid-column:1/-1!important} }
+.ef-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}
+.ef-col{align-content:start}.ef-col+.ef-col{border-left:1px solid var(--line);padding-left:28px}
+.ef-col .ef-h:first-child{border-top:0;padding-top:0;margin-top:0}
+.modal.xl .ef-pick{max-height:300px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.modal.xl .rp-l{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.modal.xl .lt-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn.ac-btn{background:#db2777!important;border-color:#db2777!important;color:#fff!important;box-shadow:0 4px 12px rgba(219,39,119,.25)}.btn.ac-btn:hover{background:#be185d!important}
+.pl-grp{display:inline-flex}.pl-grp .pl-btn{border-radius:10px 0 0 10px}
+.btn.pl-btn2{background:#0b4ea2!important;border-color:#0b4ea2!important;color:#fff!important;border-radius:0 10px 10px 0;border-left:1px solid #ffffff40!important;opacity:.92}.btn.pl-btn2:hover{opacity:1}
+.cfg-pick{display:flex;flex-direction:column;gap:10px}
+.cfg-o{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:14px;cursor:pointer}.cfg-o:hover{border-color:var(--accent)}
+.cfg-o b{display:block}.cfg-o small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+@media (max-width:900px){ .ef-wrap{grid-template-columns:1fr}.ef-col+.ef-col{border-left:0;padding-left:0;border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.modal.xl .lt-list{grid-template-columns:1fr} }
 /* v2.37: compensação do plantão */
 .pc-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pc-o{position:relative;display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;background:#fff;transition:border-color .12s,background .12s}
@@ -2067,7 +2084,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.37';
+const APP_VERSION = '2.38';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -2152,7 +2169,7 @@ const FOLGA_REGRAS = {
   manual:{label:'O líder escolhe a data em cada plantão'},
   nenhuma:{label:'Sem folga'}
 };
-const ESC_T = {plantao:{label:'Plantão de sábado', short:'Plantão', color:'#0b4ea2', icon:'shift'}, hora_extra:{label:'Hora extra', short:'Hora extra', color:'#d97706', icon:'bolt'}};
+const ESC_T = {plantao:{label:'Plantão', short:'Plantão', color:'#0b4ea2', icon:'shift'}, hora_extra:{label:'Ação', short:'Ação', color:'#db2777', icon:'bolt'}};
 const ESC_S = {planejada:{label:'Planejada', color:'#94a3b8'}, confirmada:{label:'Confirmada', color:'#4f63d6'}, realizada:{label:'Realizada', color:'#22c55e'}, cancelada:{label:'Cancelada', color:'#ef4444'}};
 const ACOES_CORES = ['#d97706','#7c3aed','#0891b2','#db2777','#65a30d','#dc2626','#2563eb','#0d9488'];
 
@@ -2651,7 +2668,7 @@ const SUBS = {
   diario:'Problemas das bases e pedidos do encarregado',
   bordo:'Anotações da equipe, duplas do dia e reuniões com atas, com calendário e lembretes',
   calendario:'Folgas, atestados, consultas médicas e outras ausências',
-  escalas:'Plantões de sábado (dão folga) e ações de hora extra (contam horas): quem vai e quem é o responsável',
+  escalas:'Plantões e ações: quem vai, quem lidera e como é compensado',
   horas:'Só o encarregado vê: horas das ações e lançamentos manuais, por base, por ação e por pessoa',
   arrecadacao:'Quanto cada funcionário arrecadou, lançado toda semana, com a soma do mês',
   estoque:'Estoque total e de cada base, com avisos quando um item estiver acabando',
@@ -2708,10 +2725,10 @@ function render(){
 }
 
 /* ========================= Modal / popover / confirmação ========================= */
-function openModal({title, body, foot='', wide=false, onMount}){
+function openModal({title, body, foot='', wide=false, xl=false, onMount}){
   closeModal();
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ov';
-  ov.innerHTML = `<div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><div class="m-h"><h3>${title}</h3><button class="icon-btn" data-act="modal-close" aria-label="Fechar">${ic('x',18)}</button></div><div class="m-b">${body}</div>${foot?`<div class="m-f">${foot}</div>`:''}</div>`;
+  ov.innerHTML = `<div class="modal ${wide?'wide':''} ${xl?'xl':''}" role="dialog" aria-modal="true"><div class="m-h"><h3>${title}</h3><button class="icon-btn" data-act="modal-close" aria-label="Fechar">${ic('x',18)}</button></div><div class="m-b">${body}</div>${foot?`<div class="m-f">${foot}</div>`:''}</div>`;
   ov.addEventListener('mousedown', e => { if (e.target === ov) closeModal(); });
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   const form = $('form', ov);
@@ -4245,7 +4262,7 @@ const hhmm = t => t ? String(t).slice(0,5) : '';
 const nextSat = () => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return iso(d); };
 const canEditEsc = e => isAdmin() || allowed(e.base) || sameId(e.responsavel_id, S.profile.id) || sameId(e.criado_por, S.profile.id);
 const escTitle = e => e.tipo === 'plantao' ? 'Plantão de sábado' : (acaoOf(e.acao_id)?.nome || 'Hora extra');
-const escColor = e => e.tipo === 'plantao' ? ESC_T.plantao.color : (acaoOf(e.acao_id)?.cor || ESC_T.hora_extra.color);
+const escColor = e => (ESC_T[e.tipo] || ESC_T.plantao).color;   // v2.38: cor pelo tipo — azul = plantão, rosa = ação
 const ausenteEm = (cid, ds) => (groupBy(S.eventos, 'colaborador_id').get(String(cid)) || []).find(e => e.data_inicio <= ds && e.data_fim >= ds);
 const monthRange = () => { const {y,m} = S.esc; return [iso(new Date(y,m,1)), iso(new Date(y,m+1,0))]; };
 // v2.35: líder do plantão — um líder do painel ou um nome de fora (texto livre)
@@ -4320,20 +4337,18 @@ function pgEscalas(){
   <div class="ex-head">
     <div class="ex-tabs" role="tablist">${tabs.map(([k,l,n,late]) => `<button role="tab" class="${st.tab===k?'on':''}" data-act="esc-tab" data-k="${k}">${l}${n != null ? `<em class="${late?'late':''}">${n}</em>` : ''}</button>`).join('')}</div>
     <div class="ex-new">
-      <button class="btn he-btn" data-act="esc-new" data-k="hora_extra">${ic('plus',16)}<span>Hora extra</span></button>
-      <button class="btn lt-btn" data-act="esc-lote">${ic('list',16)}<span>Plantões em lote</span></button>
-      <button class="btn pri pl-btn" data-act="esc-new" data-k="plantao">${ic('plus',16)}<span>Plantão</span></button>
+      <button class="btn ac-btn" data-act="esc-new" data-k="hora_extra">${ic('plus',16)}<span>Ação</span></button>
+      <span class="pl-grp"><button class="btn pl-btn" data-act="esc-new" data-k="plantao">${ic('plus',16)}<span>Plantão</span></button><button class="btn pl-btn2" data-act="esc-lote" title="Vários plantões de uma vez">${ic('list',15)}<span>Em lote</span></button></span>
     </div>
   </div>
   <div class="ex-bar">
-    <div class="seg">${[['','Todos'],['plantao','Plantões'],['hora_extra','Horas extras']].map(([k,l]) => `<button class="${st.t===k?'on':''}" data-act="esc-ft" data-k="${k}">${l}</button>`).join('')}</div>
+    <div class="seg">${[['','Todos'],['plantao','Plantões'],['hora_extra','Ações']].map(([k,l]) => `<button class="${st.t===k?'on':''}" data-act="esc-ft" data-k="${k}">${l}</button>`).join('')}</div>
     ${!S.base ? `<select class="sel" id="escb" aria-label="Base"><option value="">Todas as bases</option>${opts(BKEYS.map(k => [k, BASES[k].nome]), st.b)}</select>` : ''}
-    ${st.t !== 'plantao' ? `<select class="sel" id="escac" aria-label="Ação"><option value="">Todas as ações</option>${opts(acoesUsadas.map(x => [x.id, x.nome]), st.ac)}</select>` : ''}
-    <label class="search">${ic('search',16)}<input id="escq" placeholder="Buscar pessoa, ação, responsável..." value="${esc(st.q)}"></label>
-    ${filtros ? `<button class="linkbtn" data-act="esc-clear">Limpar filtros</button>` : ''}
+    ${st.t === 'hora_extra' ? `<select class="sel" id="escac" aria-label="Ação"><option value="">Todas as ações</option>${opts(acoesUsadas.map(x => [x.id, x.nome]), st.ac)}</select>` : ''}
+    <label class="search">${ic('search',16)}<input id="escq" placeholder="Buscar pessoa, ação, líder..." value="${esc(st.q)}"></label>
+    ${filtros ? `<button class="linkbtn" data-act="esc-clear">Limpar</button>` : ''}
     <div class="ex-tools">
-      <button class="btn sm ghost" data-act="folga-cfg" title="Regras de folga do plantão">${ic('cal',15)}<span class="hide-s">Folgas</span></button>
-      <button class="btn sm ghost" data-act="acoes-open" title="Nomes das ações">${ic('tag',15)}<span class="hide-s">Ações</span></button>
+      <button class="btn sm ghost" data-act="esc-cfg" title="Regras de folga e nomes das ações">${ic('cog',15)}<span class="hide-s">Configurar</span></button>
       <button class="btn sm ghost" data-act="esc-xls" title="Exportar o mês para Excel">${ic('download',15)}<span class="hide-s">Excel</span></button>
     </div>
   </div>
@@ -4356,7 +4371,7 @@ function escTabPend(pend, today){
       if (!es.length) return `<button class="ex-sb none" style="--c:${BASES[k].c}" data-act="esc-new" data-k="plantao" data-base="${k}" data-date="${sat}"><span class="sb-h">${emblem(k,10,3)}<b>${BASES[k].nome}</b><em>${ic('plus',13)}Escalar</em></span><span class="sb-t">${ic('alert',13)}Ninguém escalado</span></button>`;
       return es.map(e => { const r = respObj(e); return `<button class="ex-sb" style="--c:${BASES[k].c}" data-act="esc-open" data-id="${e.id}"><span class="sb-h">${emblem(k,10,3)}<b>${BASES[k].nome}</b>${chip(ESC_S[e.status])}</span><span class="sb-t">${ic('shield',12)}${r ? esc(firstName(r.nome)) : '<i class="late">sem responsável</i>'} · ${(e.membros||[]).length} pessoa(s)</span></button>`; }).join('');
     }).join('')}</div></div>`;
-  const tip = BKEYS.some(k => allowed(k) && !S.cfgBases.find(c => c.base === k)) ? `<button class="cfg-tip" data-act="folga-cfg">${ic('cal',15)}<span>Defina quando cai a folga do plantão de sábado na sua base. A folga entra no calendário sozinha.</span><b>Configurar</b></button>` : '';
+  const tip = '';   // v2.38: folga é opcional — sem aviso de configuração
   const grp = (t, l, cls='', sub='') => l.length ? `<section class="ex-g ${cls}"><div class="ex-gh"><h3>${t}</h3><span>${l.length}</span>${sub ? `<small>${sub}</small>` : ''}</div>${l.map(e => escCard(e, today)).join('')}</section>` : '';
   const body = grp('Atrasados', atras, 'late', 'A data já passou: confirme se aconteceu') + grp('Hoje', hoje) + grp('Amanhã', amanha) + grp('Ainda esta semana', semana) + grp('Mais para frente', depois);
   return `${tip}${satRow}<div class="ex-list">${body || `<div class="card">${empty('check','Nada pendente', S.esc.t || S.esc.q || S.esc.ac || S.esc.b ? 'Nenhuma escala pendente com esses filtros.' : 'Todos os plantões e ações já foram realizados. Use "+ Plantão" ou "+ Hora extra" para escalar.')}</div>`}</div>`;
@@ -4368,7 +4383,7 @@ function escTabMes(list, tab){
   const pl = l.filter(e => e.tipo === 'plantao').length, he = l.length - pl, pessoas = new Set(l.flatMap(e => e.membros || [])).size;
   const [a,b] = monthRange();
   const folgas = S.eventos.filter(ev => ev.escala_id && ev.data_inicio >= a && ev.data_inicio <= b && l.some(e => sameId(e.id, ev.escala_id))).length;
-  const resumo = tab === 'feitos' ? [pl ? `${pl} plantão(ões)` : '', he ? `${he} ação(ões) de hora extra` : '', pessoas ? `${pessoas} pessoa(s)` : '', folgas ? `${folgas} folga(s) lançada(s)` : ''].filter(Boolean).join(' · ') : '';
+  const resumo = tab === 'feitos' ? [pl ? `${pl} plantão(ões)` : '', he ? `${he} ação(ões)` : '', pessoas ? `${pessoas} pessoa(s)` : '', folgas ? `${folgas} folga(s) lançada(s)` : ''].filter(Boolean).join(' · ') : '';
   let side = '';
   if (tab === 'feitos' && l.length){
     const rank = escStats(l).map(r => ({...r, n:r.pl + r.nHe})).sort((x,y) => y.n - x.n || y.pl - x.pl).slice(0, 12), maxR = Math.max(1, ...rank.map(r => r.n));
@@ -4392,7 +4407,7 @@ function escCard(e, today){
   return `<div class="ex-card ${e.status==='cancelada'?'cancel':''} ${late?'late':''}" style="--c:${escColor(e)}" data-act="esc-open" data-id="${e.id}" role="button" tabindex="0">
     <div class="ex-date ${isToday?'today':''}"><small>${wk}</small><b>${d.getDate()}</b><small>${MES3[d.getMonth()]}</small></div>
     <div class="ex-main">
-      <div class="ex-t"><span class="ex-kind">${ic(ESC_T[e.tipo].icon,12)}${e.tipo === 'plantao' ? 'Plantão' : 'Hora extra'}</span><b>${esc(e.tipo === 'plantao' ? bName(e.base) : escTitle(e))}</b>${e.tipo === 'plantao' ? '' : bTag(e.base)}</div>
+      <div class="ex-t"><span class="ex-kind">${ic(ESC_T[e.tipo].icon,12)}${ESC_T[e.tipo].short}</span><b>${esc(e.tipo === 'plantao' ? bName(e.base) : escTitle(e))}</b>${e.tipo === 'plantao' ? '' : bTag(e.base)}</div>
       <div class="ex-meta"><span>${ic('clock',12)}${hhmm(e.hora_inicio)}–${hhmm(e.hora_fim)}</span>
         ${r ? `<span>${ic('shield',12)}${esc(r.ext ? r.nome : firstName(r.nome))}${r.ext ? ' <em class="ext-t">de fora</em>' : sameId(r.id, S.profile.id) ? ' (você)' : ''}</span>` : e.tipo === 'plantao' ? `<span class="late">${ic('shield',12)}Sem líder</span>` : ''}
         ${contaHE(e) ? heTag(h, ' cada') + (n > 1 ? `<span class="muted">${fmtH(h*n)} no total</span>` : '') : e.folga_data ? `<span class="folga-t">${ic('cal',12)}Folga ${wdShort(e.folga_data)}</span>` : ''}
@@ -4413,7 +4428,7 @@ function escForm(id, preset={}){
   if (id) markReadPrefix(`esc:${id}:`);
   const ro = e0 && !canEditEsc(e0);
   const tipo = e0?.tipo || preset.tipo || 'plantao';
-  const e = e0 || {responsavel_nome:preset.responsavel_nome || null, tipo, base:preset.base || defBase() || BKEYS[0], data:preset.data || (tipo === 'plantao' ? nextSat() : iso(new Date())), hora_inicio: tipo === 'plantao' ? PL_HI : '17:00', hora_fim: tipo === 'plantao' ? PL_HF : '21:00', status:'planejada', membros:preset.membros || [], acao_id:preset.acao_id || null, responsavel_id:null};
+  const e = e0 || {responsavel_nome:preset.responsavel_nome || null, tipo, base:preset.base || defBase() || BKEYS[0], data:preset.data || (tipo === 'plantao' ? nextSat() : iso(new Date())), hora_inicio:PL_HI, hora_fim:PL_HF, status:'planejada', membros:preset.membros || [], acao_id:preset.acao_id || null, responsavel_id:null};
   if (!e0) e.responsavel_id = preset.responsavel_id || (preset.responsavel_nome ? null : liderOf(e.base)?.id) || null;
   if (ro){
     const r = respObj(e);
@@ -4427,16 +4442,16 @@ function escForm(id, preset={}){
   const respOpts = cur => { const list = respList(); return `<option value="">— Escolha o responsável —</option>${opts(list.map(p => [p.id, p.nome + (p.role === 'admin' ? ' (encarregado)' : (p.bases||[])[0] ? ' — líder ' + bName(p.bases[0]) : '')]), cur)}`; };
   const acaoOpts = cur => `<option value="">— Escolha a ação —</option>${opts(S.acoes.filter(a => a.ativo !== false || sameId(a.id, cur)).sort((x,y) => x.nome.localeCompare(y.nome,'pt')).map(a => [a.id, a.nome]), cur)}<option value="__nova">+ Nova ação...</option>`;
   const sec = (n, t, extra = '') => `<div class="f full ef-h" ${extra}><span class="lt-n">${n}</span><b>${t}</b></div>`;
-  openModal({wide:true, title: e0 ? 'Editar escala' : (tipo === 'plantao' ? 'Novo plantão' : 'Nova hora extra'), body:`<form id="mf" class="form ef" autocomplete="off">
+  openModal({wide:true, title: e0 ? 'Editar escala' : (tipo === 'plantao' ? 'Novo plantão' : 'Nova ação'), body:`<form id="mf" class="ef-wrap" autocomplete="off"><div class="form ef ef-col">
     ${sec(1, 'Quando e onde')}
     ${fld('Tipo', rchips('tipo', Object.fromEntries(Object.entries(ESC_T).map(([k,o]) => [k,{label:o.label,color:o.color}])), tipo), true, true)}
     <div class="f full" id="facao" ${tipo==='hora_extra'?'':'hidden'}><label>Ação <em>*</em></label>
       <select name="acao_id" id="facs">${acaoOpts(e.acao_id)}</select>
       <input name="acao_nova" id="fnova" placeholder="Nome da nova ação (ex: Ação Noturna, Mutirão de cortes)" hidden maxlength="60" style="margin-top:8px"></div>
     <div class="f full"><label>Base</label><div class="ef-bases">${BKEYS.map(k => `<label class="lt-b ${k === e.base ? 'on' : ''}" style="--c:${BASES[k].c}"><input type="radio" name="base" value="${k}" ${k === e.base ? 'checked' : ''}>${emblem(k,12,4)}${BASES[k].nome}</label>`).join('')}</div></div>
-    ${fld('Data', inp('data', e.data, 'type="date" required id="fdata"'), false, true, '<span id="fwd" class="ef-wd"></span>')}
+    <div class="f full ef-3">${fld('Data', inp('data', e.data, 'type="date" required id="fdata"'), false, true, '<span id="fwd" class="ef-wd"></span>')}
     ${fld('Início', inp('hora_inicio', hhmm(e.hora_inicio), 'type="time" required id="fhi"'), false, true)}
-    ${fld('Fim', inp('hora_fim', hhmm(e.hora_fim), 'type="time" required id="fhf"'), false, true, '<span id="fdur"></span>')}
+    ${fld('Fim', inp('hora_fim', hhmm(e.hora_fim), 'type="time" required id="fhf"'), false, true, '<span id="fdur"></span>')}</div>
     ${e0 ? fld('Situação', rchips('status', ESC_S, e.status), true) : `<input type="hidden" name="status" value="planejada">`}
     ${sec(2, `<span id="frespt">${tipo === 'plantao' ? 'Líder do plantão' : 'Responsável pela ação'}</span>`)}
     <div class="f full resp-box" id="frespbox">
@@ -4444,6 +4459,8 @@ function escForm(id, preset={}){
       <span class="f-hint" id="fresphint">${tipo==='plantao' ? 'Escolha um líder, o encarregado ou digite o nome de alguém de fora que vai coordenar.' : 'Quem coordena a ação no dia (opcional).'}</span>
       <label class="tgl rc-tgl" id="frcl" ${tipo==='hora_extra'?'':'hidden'}><input type="checkbox" name="resp_conta" id="frc" ${respConta(e) ? 'checked' : ''}> O responsável também trabalha na ação: conta horas extras</label>
       <span class="f-hint rc-pl" id="frcpl" ${tipo==='plantao'?'':'hidden'}>${ic('info',13)} O líder coordena o plantão: não recebe folga e não conta hora extra.</span></div>
+    ${fld('Observação', `<textarea name="observacao" rows="2" placeholder="Ex: ponto de encontro, viatura, atividade...">${esc(e.observacao||'')}</textarea>`, true)}
+    </div><div class="form ef ef-col">
     ${sec(3, 'Quem vai <span class="muted" id="fcount"></span>')}
     <div class="f full">
       <div class="ef-sel" id="fsel"></div>
@@ -4457,8 +4474,8 @@ function escForm(id, preset={}){
         <input type="date" name="folga_data" id="ffd"></div>
       <span class="f-hint" id="ffh"></span>
       <details id="ffp"><summary>Ajustar a folga de cada pessoa</summary><div id="ffpl" class="ffpl"></div></details></div>
-    ${fld('Observação', `<textarea name="observacao" rows="2" placeholder="Ex: ponto de encontro, viatura, atividade...">${esc(e.observacao||'')}</textarea>`, true)}
-  </form>`,
+    </div>
+  </form>`, xl:true,
   foot:`${e0 && (isAdmin() || sameId(e0.criado_por, S.profile.id)) ? `<button class="btn danger left" data-act="esc-del" data-id="${e0.id}">${ic('trash',15)}<span class="hide-s">Excluir</span></button>` : ''}${e0 ? `<button class="btn" data-act="esc-dup" data-id="${e0.id}">${ic('dup',15)}<span class="hide-s">Duplicar</span></button>` : ''}<button class="btn" data-act="modal-close">Cancelar</button><button class="btn pri" data-act="esc-save" data-id="${e0?.id||''}">${ic('check',15)}Salvar escala</button>`,
   onMount: ov => {
     const sel = new Set((e.membros||[]).map(String));
@@ -4526,7 +4543,7 @@ function escForm(id, preset={}){
       if (!id){ const r = regra(); ffm.value = r === 'nenhuma' ? 'nenhuma' : r === 'manual' ? 'data' : 'auto'; } draw(); drawFolga(); });
     $$('[name=tipo]',ov).forEach(r => r.onchange = () => { const pl = r.value === 'plantao'; $('#facao',ov).hidden = pl; $('#fcomp',ov).hidden = !pl; $('#ffolgah',ov).hidden = !pl; ov._comp && ov._comp(); $('.rp',ov).classList.toggle('pl', pl); $('#frespt',ov).textContent = pl ? 'Líder do plantão' : 'Responsável pela ação'; $('#frcl',ov).hidden = pl; $('#frcpl',ov).hidden = !pl; if (pl) $('#frc',ov).checked = false;
       $('#fresphint',ov).textContent = pl ? 'Escolha um líder, o encarregado ou digite o nome de alguém de fora que vai coordenar.' : 'Quem coordena a ação no dia (opcional).';
-      if (!id){ $('#fhi',ov).value = pl ? PL_HI : '17:00'; $('#fhf',ov).value = pl ? PL_HF : '21:00'; $('#fdata',ov).value = pl ? nextSat() : iso(new Date()); showDur(); wd(); draw(); drawFolga(); } });
+      if (!id){ $('#fhi',ov).value = PL_HI; $('#fhf',ov).value = PL_HF; $('#fdata',ov).value = pl ? nextSat() : iso(new Date()); showDur(); wd(); draw(); drawFolga(); } });
     $('#facs',ov).onchange = ev => { const n = ev.target.value === '__nova'; $('#fnova',ov).hidden = !n; if (n) $('#fnova',ov).focus(); };
   }});
 }
@@ -4567,7 +4584,7 @@ async function saveEsc(id){
     else { esc0 = await DB.insert('escalas', {...row, criado_por:S.profile.id, criado_por_nome:S.profile.nome}); S.escalas = [...S.escalas, esc0]; }
   } catch(e){ if (btn){ btn.disabled = false; btn.innerHTML = `${ic('check',15)}Tentar de novo`; } return err(e); }
   // escala gravada: fecha e mostra na hora; as folgas terminam em segundo plano
-  closeModal(); toast((id ? 'Escala atualizada.' : `${f.tipo === 'plantao' ? 'Plantão' : 'Hora extra'} salvo para ${fmtD(f.data)}.`) + (plan.size ? ' Lançando as folgas…' : ''));
+  closeModal(); toast((id ? 'Escala atualizada.' : `${f.tipo === 'plantao' ? 'Plantão salvo' : 'Ação salva'} para ${fmtD(f.data)}.`) + (plan.size ? ' Lançando as folgas…' : ''));
   const d = parseISO(f.data); S.esc.y = d.getFullYear(); S.esc.m = d.getMonth();
   if (S.page === 'escalas'){ const y = window.scrollY; render(); window.scrollTo(0, y); }
   try { const nf = await syncFolgas(esc0, plan); if (nf && plan.size !== 0) {} ; await reload(); if (nf) toast(`Folga lançada no calendário para ${nf} pessoa(s).`); } catch(e){ err(e); }
@@ -4616,7 +4633,7 @@ function openAcoes(tab){
   const uses = id => S.escalas.filter(e => sameId(e.acao_id, id)).length;
   openModal({wide:true, title:'Ações de hora extra', body:`
     <div>
-    <p class="f-hint" style="margin:0 0 12px">Nomes usados para identificar as horas extras (ex: Ação Noturna, Ação MI). ${adm ? 'Você pode renomear e desativar.' : 'Só o encarregado renomeia ou desativa.'}</p>
+    <p class="f-hint" style="margin:0 0 12px">Nomes usados para identificar as ações (ex: Ação Noturna, Ação MI). ${adm ? 'Você pode renomear e desativar.' : 'Só o encarregado renomeia ou desativa.'}</p>
     <div class="ac-add"><input id="anova" class="ta" style="min-height:0;padding:10px 12px" placeholder="Nova ação" maxlength="60"><button class="btn pri" data-act="acao-add">${ic('plus',15)}Adicionar</button></div>
     <div class="ac-list">${S.acoes.slice().sort((a,b) => (b.ativo!==false)-(a.ativo!==false) || a.nome.localeCompare(b.nome,'pt')).map(a => `<div class="ac-item ${a.ativo===false?'off':''}"><span class="ac-dot" style="background:${a.cor||'#d97706'}"></span>
       ${adm ? `<input class="ac-in" value="${esc(a.nome)}" data-id="${a.id}" maxlength="60">` : `<b>${esc(a.nome)}</b>`}<button class="linkbtn s" data-act="esc-fa" data-k="${a.id}">${uses(a.id)} uso(s)</button>
@@ -4635,7 +4652,7 @@ async function exportEsc(){
   let X; try { X = await loadXLSX(); } catch(e){ return err(e); }
   const [a,b] = monthRange(), st = S.esc;
   const list = escalasV().filter(e => e.data >= a && e.data <= b && (!st.t || e.tipo === st.t) && (!st.ac || sameId(e.acao_id, st.ac))).sort((x,y) => x.data.localeCompare(y.data));
-  const rows = [['Data','Dia','Tipo','Ação','Base','Início','Fim','Horas extras por pessoa','Pessoas','Qtde','Horas extras totais','Responsável','Folga','Situação','Observação']];
+  const rows = [['Data','Dia','Tipo','Ação','Base','Início','Fim','Horas por pessoa','Pessoas','Qtde','Horas extras totais','Responsável','Folga','Situação','Observação']];
   list.forEach(e => { const he = contaHE(e), h = he ? durH(e) : 0, ps = e.tipo === 'hora_extra' ? escPessoas(e) : (e.membros||[]).map(String);
     rows.push([fmtD(e.data), cap(parseISO(e.data).toLocaleDateString('pt-BR',{weekday:'long'})), ESC_T[e.tipo].label, he ? (acaoOf(e.acao_id)?.nome||'') : '', bName(e.base), hhmm(e.hora_inicio), hhmm(e.hora_fim), Math.round(h*100)/100, ps.map(k => PX(k)?.nome || '').join(', '), ps.length, Math.round(h*ps.length*100)/100, respObj(e)?.nome || '', e.folga_data ? fmtD(e.folga_data) : '', ESC_S[e.status]?.label, e.observacao || '']); });
   const per = escStats(list).map(r => [PX(r.cid)?.nome || '', bName(PX(r.cid)?.base), r.pl, r.nHe]).sort((x,y) => (y[2]+y[3]) - (x[2]+x[3]));
@@ -7219,7 +7236,7 @@ async function arXls(){
 
 /* ========================= PLANTÕES EM LOTE (v2.18) ========================= */
 // Monta vários plantões de uma vez: várias datas × várias bases, cada um com o seu líder de plantão.
-const PL_HI = '08:00', PL_HF = '17:00';           // horário padrão do plantão
+const PL_HI = '08:00', PL_HF = '17:00';           // horário padrão de plantões e ações (sempre 8–17)
 let LT = null;                                   // {mes, datas:Set, bases:Set, hi, hf, n, linhas:Map(key -> {base, data, resp, membros:Set, on})}
 const ltKey = (b, d) => b + '|' + d;
 const ltSabados = ym => { const [y, m] = ym.split('-').map(Number), out = []; for (let d = new Date(y, m - 1, 1); d.getMonth() === m - 1; d = addDays(d, 1)) if (d.getDay() === 6) out.push(iso(d)); return out; };
@@ -7228,7 +7245,7 @@ function escLote(){
   const mes = (ltSabados(hj.slice(0, 7)).filter(s => s >= hj).length >= 2 ? hj : iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1))).slice(0, 7);   // fim do mês: já abre o próximo
   const bases = BKEYS.filter(k => allowed(k) && (!S.base || k === S.base));
   LT = {comp:'hora_extra', mes, datas:new Set(ltSabados(mes).filter(s => s >= hj)), bases:new Set(bases), hi:PL_HI, hf:PL_HF, n:2, linhas:new Map(), obs:''};
-  openModal({wide:true, title:'Plantões em lote', body:`<div id="ltbox"></div>`,
+  openModal({wide:true, xl:true, title:'Plantões em lote', body:`<div id="ltbox"></div>`,
     foot:`<span class="lt-sum" id="ltsum"></span><button class="btn" data-act="modal-close">Cancelar</button><button class="btn pri" data-act="lt-save">${ic('check',15)}Criar plantões</button>`,
     onMount: () => ltDraw()});
 }
@@ -7873,6 +7890,9 @@ const ACT = {
   'ep-pessoa': a => epPessoa(a.dataset.id), 'ep-add': () => { EPF.linhas.push({material:'', quantidade:1, unidade:'un', tamanho:'', categoria:'EPI'}); epLinhas(); $$('.ep-mat').pop()?.focus(); },
   'ep-rm': a => { EPF.linhas.splice(+a.dataset.k, 1); epLinhas(); }, 'ep-xls': () => epXls(), 'ep-more': () => { EP.lim = (EP.lim || 80) + 80; pgEpis(); }, 'ep-trocas': () => epTrocasVer(),
   'sol-rm': a => { SOLF.splice(+a.dataset.k, 1); solPend(); }, 'sol-ver': a => solVer(a.dataset.p, a.dataset.n), 'sol-baixar': a => solBaixar(a.dataset.p, a.dataset.n),
+  'esc-cfg': () => openModal({title:'Configurar escalas', body:`<div class="cfg-pick">
+      <button class="cfg-o" data-act="folga-cfg">${ic('cal',20)}<span><b>Regras de folga</b><small>Quando cai a folga de cada base, para plantões compensados com folga.</small></span></button>
+      <button class="cfg-o" data-act="acoes-open">${ic('tag',20)}<span><b>Nomes das ações</b><small>Ação Noturna, Ação MI... renomear ou desativar.</small></span></button></div>`}),
   'esc-lote': () => escLote(), 'lt-save': () => ltSave(), 'lt-auto': () => ltAuto(),
   'lt-mes': a => { const [y, m] = LT.mes.split('-').map(Number); LT.mes = iso(new Date(y, m - 1 + +a.dataset.k, 1)).slice(0, 7); ltDraw(); },
   'lt-sabs': () => { const hj = iso(new Date()); ltSabados(LT.mes).filter(s => s >= hj).forEach(s => LT.datas.add(s)); ltDraw(); },
