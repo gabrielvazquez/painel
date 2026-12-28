@@ -2132,7 +2132,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.40';
+const APP_VERSION = '2.41';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -5959,11 +5959,14 @@ const fromMin = n => `${pad(Math.floor((((n % 1440) + 1440) % 1440) / 60))}:${pa
 const alDur = r => { const a = toMin(r.saida), b = toMin(r.volta); if (a == null || b == null) return null; let d = b - a; if (d < 0) d += 1440; return d; };
 const fmtMinH = n => n == null ? '—' : `${Math.floor(n/60)}h${pad(n%60)}`;
 const alTag = d => d == null ? '<span class="po-tag gr">sem horário</span>' : `<span class="po-tag ${d > alMin() ? 'wr' : 'ok'}">${fmtMinH(d)}</span>`;
-const pessoaDe = r => (r.colaborador_id && (C(r.colaborador_id) || CX(r.colaborador_id))) || S.colabs.find(c => nk(c.nome) === nk(r.nome)) || S.colabsAll.find(c => nk(c.nome) === nk(r.nome)) || null;
+// v2.41: índice por nome normalizado (refeito só quando a lista muda)
+const NIDX = new WeakMap();
+const porNome = (arr, k) => { if (!arr || !k) return null; let m = NIDX.get(arr); if (!m || m.n !== arr.length){ m = new Map(); for (const c of arr){ const kk = nk(c.nome); if (!m.has(kk)) m.set(kk, c); } m.n = arr.length; NIDX.set(arr, m); } return m.get(k) || null; };
+const pessoaDe = r => { if (r.colaborador_id){ const p = C(r.colaborador_id) || CX(r.colaborador_id); if (p) return p; } const k = r.nome_k || nk(r.nome); return porNome(S.colabs, k) || porNome(S.colabsAll, k); };
 const nomeDe = r => pessoaDe(r)?.nome || r.nome;
 const baseDe = r => pessoaDe(r)?.base || r.base || '';
 const alDo = (c, ds) => S.alm.find(r => r.data === ds && (sameId(r.colaborador_id, c.id) || nk(r.nome) === nk(c.nome)));
-const ajDo = (c, ds) => S.aju.find(r => r.data === ds && (sameId(r.colaborador_id, c.id) || nk(r.nome) === nk(c.nome)));
+const ajDo = (c, ds) => { const I = ajIdx(); return (I['c' + c.id] || I['n' + nk(c.nome)] || []).find(r => r.data === ds); };
 const avNome = (r, s) => { const p = pessoaDe(r); return p ? avc(p, s) : avatar(r.nome, s); };
 const mesBounds = (y, m) => [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))];
 const mesNome = (y, m) => cap(new Date(y, m, 1).toLocaleDateString('pt-BR',{month:'long', year:'numeric'}));
@@ -6190,8 +6193,17 @@ async function alXls(){
 }
 
 /* ---------------- AJUSTES DE PONTO ---------------- */
-function ajIdx(){ const m = {}; S.aju.forEach(r => { const k = pessoaDe(r)?.id ? 'c' + pessoaDe(r).id : 'n' + nk(r.nome); (m[k] = m[k] || []).push(r); });
-  Object.values(m).forEach(a => a.sort((x,y) => y.data.localeCompare(x.data) || String(y.hora||'').localeCompare(String(x.hora||'')))); return m; }
+let AJI = null;
+function ajIdx(){
+  if (AJI && AJI.a === S.aju && AJI.n === S.aju.length && AJI.c === S.colabs && AJI.x === S.colabsAll) return AJI.m;
+  const m = {}; for (const r of S.aju){ const p = pessoaDe(r), k = p ? 'c' + p.id : 'n' + (r.nome_k || nk(r.nome)); (m[k] || (m[k] = [])).push(r); }
+  for (const k in m) m[k].sort((x,y) => y.data.localeCompare(x.data) || String(y.hora||'').localeCompare(String(x.hora||'')));
+  AJI = {a:S.aju, n:S.aju.length, c:S.colabs, x:S.colabsAll, m}; return m; }
+// grava em segundo plano, um por vez para cada pessoa/dia (cliques rápidos não se atropelam)
+const AJQ = new Map();
+const ajFila = (k, fn) => { const p = (AJQ.get(k) || Promise.resolve()).then(fn, fn); AJQ.set(k, p.catch(() => {})); return p; };
+const ajOk = () => { DIRTY.delete('ponto_ajustes'); SELF_AT.ponto_ajustes = Date.now(); S.sig = dataSig(true); };
+const ajRedraw = () => { if (S.page === 'colaboradores' && S.f.ctab === 'ajustes' && !$('#ov')){ const y = window.scrollY; pgAjustes(); window.scrollTo(0, y); } };
 function ajInfo(c, I, ds){ const rs = I['c' + c.id] || I['n' + nk(c.nome)] || [], hoje = rs.find(r => r.data === ds) || null, ult = rs.find(r => r.data <= ds) || null, ant = rs.find(r => r.data < ds) || null;
   const age = ult ? Math.round((parseISO(ds) - parseISO(ult.data)) / 864e5) : null; return {rs, hoje, ult, ant, age, n:rs.length}; }
 const ajAge = i => i.hoje ? ['ok','ajustado no dia'] : !i.ult ? ['wr','nunca ajustado'] : [i.age <= 3 ? 'ok' : i.age <= 7 ? 'md' : 'wr', i.age === 1 ? 'há 1 dia' : `há ${i.age} dias`];
@@ -6213,7 +6225,8 @@ function pgAjustes(){
   if (AJ.y == null){ const d = new Date(); AJ.y = d.getFullYear(); AJ.m = d.getMonth(); }
   const ds = AJ.date, {rows, base} = ajRows(), tot = base.length, feitos = base.filter(o => o.i.hoje).length;
   const velhos = base.filter(o => !o.i.hoje && (o.i.age == null || o.i.age > 7)).length, nunca = base.filter(o => !o.i.ult).length;
-  const nMes = S.aju.filter(r => r.data.slice(0,7) === ds.slice(0,7)).length, pct = tot ? Math.round(feitos / tot * 100) : 0, isHoje = ds === iso(new Date());
+  const ym0 = ds.slice(0,7); let nMes = 0; for (const r of S.aju) if (r.data.startsWith(ym0)) nMes++;
+  const pct = tot ? Math.round(feitos / tot * 100) : 0, isHoje = ds === iso(new Date());
   const dif = Math.round((parseISO(iso(new Date())) - parseISO(ds)) / 864e5);
   let h = `${colTabs()}
     <div class="po-sub"><div class="seg">${[['lista','Verificação do dia'],['hist','Histórico de ajustes']].map(([k,l]) => `<button class="${AJ.tab===k?'on':''}" data-act="aj-tab" data-k="${k}">${l}${k === 'hist' ? ` <span class="muted">${S.aju.length}</span>` : ''}</button>`).join('')}</div>
@@ -6249,21 +6262,31 @@ function ajWire(){
   const q = $('#ajq'); if (q){ let tm; q.oninput = e => { clearTimeout(tm); tm = setTimeout(() => { AJ.q = e.target.value; pgAjustes(); const n = $('#ajq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); }; }
 }
 async function ajToggle(cid){
-  const c = C(cid); if (!c) return; const r = ajDo(c, AJ.date);
-  try {
-    if (r){ await DB.remove('ponto_ajustes', r.id); S.aju = S.aju.filter(x => x !== r); toast(`${firstName(c.nome)}: ajuste desmarcado.`); }
-    else { const n = await DB.insert('ponto_ajustes', {colaborador_id:c.id, nome:c.nome, base:c.base, data:AJ.date, hora:hNow(), obs:'', criado_por:S.profile.id}); if (TEST && !n.nome_k) n.nome_k = nk(n.nome); S.aju.push(n); toast(`✓ ${firstName(c.nome)} ajustado.`); }
-    S.sig = dataSig(); pgAjustes();
-  } catch(e){ err(e); }
+  const c = C(cid); if (!c) return; const ds = AJ.date, r = ajDo(c, ds), k = c.id + '|' + ds;
+  if (r){ // desmarca na hora
+    S.aju = S.aju.filter(x => x !== r); ajRedraw(); toast(`${firstName(c.nome)}: ajuste desmarcado.`);
+    ajFila(k, async () => { let id = r.id; if (r._p){ try { id = (await r._p).id; } catch(x){ return; } } try { await DB.remove('ponto_ajustes', id); ajOk(); }
+      catch(e){ S.aju = [...S.aju, r]; err(e); ajRedraw(); } });
+  } else { // marca na hora
+    const tmp = {id:'tmp-' + uid(), colaborador_id:c.id, nome:c.nome, nome_k:nk(c.nome), base:c.base, data:ds, hora:hNow(), obs:'', criado_por:S.profile.id};
+    S.aju = [...S.aju, tmp]; ajRedraw(); toast(`${firstName(c.nome)} ajustado.`);
+    tmp._p = ajFila(k, async () => { try { const {id:_, nome_k:__, ...row} = tmp; const n = await DB.insert('ponto_ajustes', row); if (TEST && !n.nome_k) n.nome_k = nk(n.nome);
+        if (S.aju.includes(tmp)){ S.aju = S.aju.map(x => x === tmp ? n : x); } ajOk(); return n; }
+      catch(e){ S.aju = S.aju.filter(x => x !== tmp); err(e); ajRedraw(); throw e; } });
+  }
 }
 async function ajTodos(){
   const pend = ajRows().rows.filter(o => !o.i.hoje); if (!pend.length) return toast('Todos os visíveis já estão marcados.');
   if (!await confirmBox(`Marcar <b>${pend.length}</b> colaborador(es) como ajustado(s) em ${fmtD(AJ.date)}?`, 'Marcar')) return;
-  try { for (const o of pend){ const n = await DB.insert('ponto_ajustes', {colaborador_id:o.c.id, nome:o.c.nome, base:o.c.base, data:AJ.date, hora:hNow(), obs:'', criado_por:S.profile.id}); S.aju.push(n); }
-    S.sig = dataSig(); toast(`${pend.length} marcado(s).`); pgAjustes(); } catch(e){ err(e); }
+  const h = hNow(), tmps = pend.map(o => ({id:'tmp-' + uid(), colaborador_id:o.c.id, nome:o.c.nome, nome_k:nk(o.c.nome), base:o.c.base, data:AJ.date, hora:h, obs:'', criado_por:S.profile.id}));
+  S.aju = [...S.aju, ...tmps]; ajRedraw(); toast(`${pend.length} marcado(s).`);
+  try { const ins = await DB.insertMany('ponto_ajustes', tmps.map(({id, nome_k, ...row}) => row));
+    const set = new Set(tmps); S.aju = [...S.aju.filter(x => !set.has(x)), ...ins.map(n => (TEST && !n.nome_k ? {...n, nome_k:nk(n.nome)} : n))]; ajOk(); ajRedraw();
+  } catch(e){ const set = new Set(tmps); S.aju = S.aju.filter(x => !set.has(x)); err(e); ajRedraw(); }
 }
 function ajObs(id){
   const r = S.aju.find(x => sameId(x.id, id)); if (!r) return;
+  if (String(r.id).startsWith('tmp-')) return toast('Salvando o ajuste… tente de novo em um instante.');
   openModal({title:`Observação · ${firstName(nomeDe(r))} · ${fmtD(r.data).slice(0,5)}`, body:`<form id="mf" class="form">
     ${fld('Hora do ajuste', inp('hora', hhmm(r.hora), 'type="time"'))}<div class="f"></div>
     ${fld('O que foi arrumado', `<textarea name="obs" id="ajno" rows="3" placeholder="Ex.: esqueceu de bater a saída, ajuste de entrada...">${esc(r.obs || '')}</textarea>`, true)}
@@ -6274,11 +6297,13 @@ function ajObs(id){
 async function ajObsSave(id){
   const r = S.aju.find(x => sameId(x.id, id)), f = formObj(); if (!r) return;
   const row = {hora:f.hora || null, obs:f.obs || '', updated_at:nowISO()};
-  try { await DB.update('ponto_ajustes', id, row); Object.assign(r, row); S.sig = dataSig(); closeModal(); toast('Observação salva.'); pgAjustes(); } catch(e){ err(e); }
+  const antes = {hora:r.hora, obs:r.obs}; const novo = {...r, ...row}; S.aju = S.aju.map(x => x === r ? novo : x); closeModal(); toast('Observação salva.'); ajRedraw();
+  try { await DB.update('ponto_ajustes', id, row); ajOk(); } catch(e){ S.aju = S.aju.map(x => x === novo ? {...novo, ...antes} : x); err(e); ajRedraw(); }
 }
 async function ajDel(id){
   const r = S.aju.find(x => sameId(x.id, id)); if (!r || !await confirmBox(`Excluir o ajuste de <b>${esc(firstName(nomeDe(r)))}</b> em ${fmtD(r.data)}?`)) return;
-  try { await DB.remove('ponto_ajustes', id); S.aju = S.aju.filter(x => x !== r); S.sig = dataSig(); closeModal(); toast('Ajuste excluído.'); pgAjustes(); } catch(e){ err(e); }
+  S.aju = S.aju.filter(x => x !== r); closeModal(); toast('Ajuste excluído.'); ajRedraw();
+  try { await DB.remove('ponto_ajustes', id); ajOk(); } catch(e){ S.aju = [...S.aju, r]; err(e); ajRedraw(); }
 }
 function ajPessoa(cid){
   const c = C(cid) || CX(cid); if (!c) return; const rs = ajInfo(c, ajIdx(), '9999-12-31').rs;
@@ -8070,7 +8095,7 @@ const ACT = {
   'aj-tab': a => { AJ.tab = a.dataset.k; AJ.q = ''; pgAjustes(); }, 'aj-base': a => { AJ.base = a.dataset.k; pgAjustes(); }, 'aj-f': a => { AJ.f = a.dataset.k; pgAjustes(); },
   'aj-day': a => { const k = +a.dataset.k; AJ.date = k ? iso(addDays(parseISO(AJ.date), k)) : iso(new Date()); pgAjustes(); },
   'aj-mes': a => { AJ.m += +a.dataset.k; if (AJ.m < 0){ AJ.m = 11; AJ.y--; } if (AJ.m > 11){ AJ.m = 0; AJ.y++; } pgAjustes(); },
-  'aj-tg': a => ajToggle(a.dataset.id), 'aj-all': () => ajTodos(), 'aj-obs': a => ajObs(a.dataset.id), 'aj-obs-save': a => ajObsSave(a.dataset.id), 'aj-del': a => ajDel(a.dataset.id),
+  'aj-tg': a => { a.classList.toggle('aj-done'); a.querySelector('.aj-ck')?.classList.toggle('on'); requestAnimationFrame(() => ajToggle(a.dataset.id)); }, 'aj-all': () => ajTodos(), 'aj-obs': a => ajObs(a.dataset.id), 'aj-obs-save': a => ajObsSave(a.dataset.id), 'aj-del': a => ajDel(a.dataset.id),
   'aj-pessoa': a => ajPessoa(a.dataset.id), 'aj-xls': () => ajXls(),
   'aj-go': a => { closeModal(); AJ.date = a.dataset.d; AJ.tab = 'lista'; AJ.f = ''; S.f.ctab = 'ajustes'; S.page === 'colaboradores' ? pgAjustes() : go('colaboradores'); },
   'vi-sem': a => { const st = S.pl, k = +a.dataset.k; st.vw = k ? iso(addDays(parseISO(st.vw || iso(viSegunda(new Date()))), 7*k)) : iso(viSegunda(new Date())); pgPlanner(); },
