@@ -2132,7 +2132,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.42';
+const APP_VERSION = '2.43';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -2305,7 +2305,8 @@ function traduz(m=''){
     ['User already registered','Este e-mail já tem cadastro. Use "Entrar".'],
     ['Password should be at least','A senha precisa ter pelo menos 6 caracteres.'],
     ['row-level security','Seu perfil não tem permissão para esta ação.'],
-    ['duplicate key','Registro duplicado — verifique placa ou veículo já vinculado.'],
+    ['veiculos_placa','Já existe um veículo com essa placa.'],
+    ['duplicate key','Já existe um registro igual a este.'],
     ['rate limit','Muitas tentativas. Aguarde alguns minutos.'],
     ['Failed to fetch','Sem conexão com o servidor. Verifique a internet.']
   ];
@@ -4239,7 +4240,10 @@ function subscribeRealtime(){
     (S.rtSet = S.rtSet || new Set()).add(p?.table || '*');
     clearTimeout(rtTimer);
     rtTimer = setTimeout(() => { const st = S.rtSet; S.rtSet = null;
-      if (!st.has('*')){ const ag = Date.now(); [...st].forEach(t => { if (ag - (SELF_AT[t] || 0) < 2500) st.delete(t); }); if (!st.size) return; }
+      if (!st.has('*')){ const ag = Date.now(), pul = [...st].filter(t => ag - (SELF_AT[t] || 0) < 2500); pul.forEach(t => st.delete(t));
+        // o aviso pode ser de outra pessoa mexendo ao mesmo tempo: confere de novo daqui a pouco, sem atrapalhar
+        if (pul.length) setTimeout(() => refreshData(false, new Set(pul)), 3000);
+        if (!st.size) return; }
       refreshData(false, st.has('*') ? null : st); }, 900);
   }).subscribe(status => {
     if (status === 'SUBSCRIBED'){ rtTries = 0; setLive(true); }
@@ -5962,7 +5966,8 @@ const alTag = d => d == null ? '<span class="po-tag gr">sem horário</span>' : `
 // v2.41: índice por nome normalizado (refeito só quando a lista muda)
 const NIDX = new WeakMap();
 const porNome = (arr, k) => { if (!arr || !k) return null; let m = NIDX.get(arr); if (!m || m.n !== arr.length){ m = new Map(); for (const c of arr){ const kk = nk(c.nome); if (!m.has(kk)) m.set(kk, c); } m.n = arr.length; NIDX.set(arr, m); } return m.get(k) || null; };
-const pessoaDe = r => { if (r.colaborador_id){ const p = C(r.colaborador_id) || CX(r.colaborador_id); if (p) return p; } const k = r.nome_k || nk(r.nome); return porNome(S.colabs, k) || porNome(S.colabsAll, k); };
+const NKC = new WeakMap(), nkR = r => { let k = NKC.get(r); if (k === undefined){ k = nk(r.nome); NKC.set(r, k); } return k; };   // nome_k do banco usa outra normalização: aqui vale sempre a do painel
+const pessoaDe = r => { if (r.colaborador_id){ const p = C(r.colaborador_id) || CX(r.colaborador_id); if (p) return p; } const k = nkR(r); return porNome(S.colabs, k) || porNome(S.colabsAll, k); };
 const nomeDe = r => pessoaDe(r)?.nome || r.nome;
 const baseDe = r => pessoaDe(r)?.base || r.base || '';
 const alDo = (c, ds) => S.alm.find(r => r.data === ds && (sameId(r.colaborador_id, c.id) || nk(r.nome) === nk(c.nome)));
@@ -6196,7 +6201,7 @@ async function alXls(){
 let AJI = null;
 function ajIdx(){
   if (AJI && AJI.a === S.aju && AJI.n === S.aju.length && AJI.c === S.colabs && AJI.x === S.colabsAll) return AJI.m;
-  const m = {}; for (const r of S.aju){ const p = pessoaDe(r), k = p ? 'c' + p.id : 'n' + (r.nome_k || nk(r.nome)); (m[k] || (m[k] = [])).push(r); }
+  const m = {}; for (const r of S.aju){ const p = pessoaDe(r), k = p ? 'c' + p.id : 'n' + nkR(r); (m[k] || (m[k] = [])).push(r); }
   for (const k in m) m[k].sort((x,y) => y.data.localeCompare(x.data) || String(y.hora||'').localeCompare(String(x.hora||'')));
   AJI = {a:S.aju, n:S.aju.length, c:S.colabs, x:S.colabsAll, m}; return m; }
 // grava em segundo plano, um por vez para cada pessoa/dia (cliques rápidos não se atropelam)
@@ -6272,7 +6277,9 @@ async function ajToggle(cid){
     S.aju = [...S.aju, tmp]; ajRedraw(); toast(`${firstName(c.nome)} ajustado.`);
     const prom = ajFila(k, async () => { try { const row = {colaborador_id:tmp.colaborador_id, nome:tmp.nome, base:tmp.base, data:tmp.data, hora:tmp.hora, obs:tmp.obs, criado_por:tmp.criado_por}; const n = await DB.insert('ponto_ajustes', row); if (TEST && !n.nome_k) n.nome_k = nk(n.nome);
         if (S.aju.includes(tmp)){ S.aju = S.aju.map(x => x === tmp ? n : x); } ajOk(); return n; }
-      catch(e){ S.aju = S.aju.filter(x => x !== tmp); err(e); ajRedraw(); throw e; } });
+      catch(e){ S.aju = S.aju.filter(x => x !== tmp);
+        if (/duplicate key/i.test(e?.message || '')){ await loadAll(new Set(['ponto_ajustes'])); ajRedraw(); toast(`${firstName(c.nome)} já estava ajustado neste dia.`); const ja = ajDo(c, ds); if (ja) return ja; }
+        else { err(e); ajRedraw(); } throw e; } });
     Object.defineProperty(tmp, '_p', {value:prom, enumerable:false});   // não vai para o banco nem para o JSON
   }
 }
@@ -6283,7 +6290,11 @@ async function ajTodos(){
   S.aju = [...S.aju, ...tmps]; ajRedraw(); toast(`${pend.length} marcado(s).`);
   try { const ins = await DB.insertMany('ponto_ajustes', tmps.map(t => ({colaborador_id:t.colaborador_id, nome:t.nome, base:t.base, data:t.data, hora:t.hora, obs:t.obs, criado_por:t.criado_por})));
     const set = new Set(tmps); S.aju = [...S.aju.filter(x => !set.has(x)), ...ins.map(n => (TEST && !n.nome_k ? {...n, nome_k:nk(n.nome)} : n))]; ajOk(); ajRedraw();
-  } catch(e){ const set = new Set(tmps); S.aju = S.aju.filter(x => !set.has(x)); err(e); ajRedraw(); }
+  } catch(e){ const set = new Set(tmps); S.aju = S.aju.filter(x => !set.has(x));
+    if (/duplicate key/i.test(e?.message || '')){ // alguém já estava no banco: grava um a um, pulando os que já existem
+      await Promise.all(tmps.map(t => DB.insert('ponto_ajustes', {colaborador_id:t.colaborador_id, nome:t.nome, base:t.base, data:t.data, hora:t.hora, obs:t.obs, criado_por:t.criado_por}).catch(x => { if (!/duplicate key/i.test(x?.message || '')) throw x; })))
+        .catch(err); await loadAll(new Set(['ponto_ajustes'])); ajRedraw(); }
+    else { err(e); ajRedraw(); } }
 }
 function ajObs(id){
   const r = S.aju.find(x => sameId(x.id, id)); if (!r) return;
