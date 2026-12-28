@@ -2132,7 +2132,7 @@ div.pos-dup{display:flex;width:max-content;margin:4px 0 0}
    pelo Supabase: sem config.js preenchido, aparece a tela de ajuda.
    ===================================================================== */
 const CONFIG = Object.assign({SUPABASE_URL:'', SUPABASE_ANON_KEY:'', LOGO_URL:'', VAPID_PUBLIC_KEY:''}, window.PAINEL_CONFIG || {});
-const APP_VERSION = '2.41';
+const APP_VERSION = '2.42';
 const TEST = !!window.__PAINEL_TEST__;               // usado só em testes automatizados
 const cleanUrl = u => String(u || '').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
 const CFG_OK = !!(cleanUrl(CONFIG.SUPABASE_URL) && String(CONFIG.SUPABASE_ANON_KEY || '').trim());
@@ -6270,9 +6270,10 @@ async function ajToggle(cid){
   } else { // marca na hora
     const tmp = {id:'tmp-' + uid(), colaborador_id:c.id, nome:c.nome, nome_k:nk(c.nome), base:c.base, data:ds, hora:hNow(), obs:'', criado_por:S.profile.id};
     S.aju = [...S.aju, tmp]; ajRedraw(); toast(`${firstName(c.nome)} ajustado.`);
-    tmp._p = ajFila(k, async () => { try { const {id:_, nome_k:__, ...row} = tmp; const n = await DB.insert('ponto_ajustes', row); if (TEST && !n.nome_k) n.nome_k = nk(n.nome);
+    const prom = ajFila(k, async () => { try { const row = {colaborador_id:tmp.colaborador_id, nome:tmp.nome, base:tmp.base, data:tmp.data, hora:tmp.hora, obs:tmp.obs, criado_por:tmp.criado_por}; const n = await DB.insert('ponto_ajustes', row); if (TEST && !n.nome_k) n.nome_k = nk(n.nome);
         if (S.aju.includes(tmp)){ S.aju = S.aju.map(x => x === tmp ? n : x); } ajOk(); return n; }
       catch(e){ S.aju = S.aju.filter(x => x !== tmp); err(e); ajRedraw(); throw e; } });
+    Object.defineProperty(tmp, '_p', {value:prom, enumerable:false});   // não vai para o banco nem para o JSON
   }
 }
 async function ajTodos(){
@@ -6280,7 +6281,7 @@ async function ajTodos(){
   if (!await confirmBox(`Marcar <b>${pend.length}</b> colaborador(es) como ajustado(s) em ${fmtD(AJ.date)}?`, 'Marcar')) return;
   const h = hNow(), tmps = pend.map(o => ({id:'tmp-' + uid(), colaborador_id:o.c.id, nome:o.c.nome, nome_k:nk(o.c.nome), base:o.c.base, data:AJ.date, hora:h, obs:'', criado_por:S.profile.id}));
   S.aju = [...S.aju, ...tmps]; ajRedraw(); toast(`${pend.length} marcado(s).`);
-  try { const ins = await DB.insertMany('ponto_ajustes', tmps.map(({id, nome_k, ...row}) => row));
+  try { const ins = await DB.insertMany('ponto_ajustes', tmps.map(t => ({colaborador_id:t.colaborador_id, nome:t.nome, base:t.base, data:t.data, hora:t.hora, obs:t.obs, criado_por:t.criado_por})));
     const set = new Set(tmps); S.aju = [...S.aju.filter(x => !set.has(x)), ...ins.map(n => (TEST && !n.nome_k ? {...n, nome_k:nk(n.nome)} : n))]; ajOk(); ajRedraw();
   } catch(e){ const set = new Set(tmps); S.aju = S.aju.filter(x => !set.has(x)); err(e); ajRedraw(); }
 }
